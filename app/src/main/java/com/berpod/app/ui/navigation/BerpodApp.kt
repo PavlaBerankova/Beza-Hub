@@ -142,8 +142,9 @@ fun BerpodApp(container: AppContainer) {
                 if (fullscreen) return@Scaffold
                 val showNavigation = bottomTabs.any { it.route == currentRoute }
                 Column {
-                    // The full player already shows everything the mini player would.
-                    if (playbackState.currentEpisodeId != null && currentRoute != Screen.Player.route) {
+                    // Only in the Podcasts tab (and its detail pages); the full player already shows everything the mini player would.
+                    val inPodcastsTab = tabAccentFor(currentRoute) == TabAccent.Podcasts
+                    if (playbackState.currentEpisodeId != null && inPodcastsTab && currentRoute != Screen.Player.route) {
                         // Podcast playback keeps the podcast colour wherever the mini player shows up.
                         TabAccentTheme(TabAccent.Podcasts) {
                             MiniPlayerBar(
