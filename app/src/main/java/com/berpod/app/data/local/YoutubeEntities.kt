@@ -18,8 +18,8 @@ data class YoutubeChannelEntity(
     val title: String,
     /** The channel's page (https://www.youtube.com/channel/<channelId>), built at resolve time. */
     val channelUrl: String?,
-    /** YouTube's feed carries no channel avatar, so this is usually null; ChannelAvatar falls back
-     *  to a gradient + initials badge. Kept for a future enhancement. */
+    /** The channel's picture. The feed has none, so it is read from the channel's page (og:image) when the
+     *  channel is added, or on a later refresh; null until then, and ChannelAvatar shows initials instead. */
     val thumbnailUrl: String?,
     val dateAdded: Long,
     val lastFetchedAt: Long

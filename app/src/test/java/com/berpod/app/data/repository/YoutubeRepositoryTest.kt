@@ -34,6 +34,9 @@ private class FakeYoutubeDao : YoutubeDao {
     override suspend fun setFetchedAt(channelId: Long, at: Long) {
         channels.replaceAll { if (it.id == channelId) it.copy(lastFetchedAt = at) else it }
     }
+    override suspend fun setThumbnail(channelId: Long, thumbnailUrl: String) {
+        channels.replaceAll { if (it.id == channelId) it.copy(thumbnailUrl = thumbnailUrl) else it }
+    }
     override suspend fun deleteChannel(channelId: Long) { channels.removeAll { it.id == channelId } }
     override suspend fun insertVideos(videos: List<YoutubeVideoEntity>): List<Long> = videos.map { v ->
         if (this.videos.any { it.feedId == v.feedId && it.guid == v.guid }) -1L
@@ -62,8 +65,13 @@ private class FakeYoutubeDao : YoutubeDao {
     override suspend fun unassignTag(channelId: Long, tagId: Long) { links.remove(YoutubeChannelTagCrossRef(channelId, tagId)) }
 }
 
-private class FakeYoutubeFetcher(val channels: MutableMap<String, ParsedYoutubeChannel>) : YoutubeChannelFetcher {
+private class FakeYoutubeFetcher(
+    val channels: MutableMap<String, ParsedYoutubeChannel>,
+    val avatars: Map<String, String> = emptyMap()
+) : YoutubeChannelFetcher {
+    val avatarRequests = mutableListOf<String>()
     override suspend fun resolve(url: String) = channels[url] ?: throw IllegalArgumentException("Na této adrese není YouTube kanál")
+    override suspend fun findAvatar(channelUrl: String): String? { avatarRequests += channelUrl; return avatars[channelUrl] }
 }
 
 private fun video(guid: String) = ParsedYoutubeVideo(guid, "Title $guid", "yt-$guid", "https://youtube.com/watch?v=$guid", null, null, 1_000L)
@@ -119,5 +127,32 @@ class YoutubeRepositoryTest {
         assertEquals("X", repository.resolve(" x.cz ").getOrThrow().title)
         assertEquals("X", repository.resolve("@kosmoscz").getOrThrow().title)
         assertEquals("Zadejte adresu kanálu, @handle nebo RSS", repository.resolve("  ").exceptionOrNull()?.message)
+    }
+
+    @Test
+    fun `resolving a channel looks up its picture on the channel page`() = runTest {
+        val fetcher = FakeYoutubeFetcher(
+            mutableMapOf("https://x.cz" to channel),
+            avatars = mapOf("https://youtube.com/channel/UC1" to "https://yt3.googleusercontent.com/a=s240")
+        )
+        val resolved = YoutubeRepository(FakeYoutubeDao(), fetcher).resolve("x.cz").getOrThrow()
+        assertEquals("https://yt3.googleusercontent.com/a=s240", resolved.thumbnailUrl)
+    }
+
+    @Test
+    fun `refresh fills in a missing picture once and leaves known ones alone`() = runTest {
+        val dao = FakeYoutubeDao()
+        val fetcher = FakeYoutubeFetcher(
+            mutableMapOf("https://x.cz/feed" to channel),
+            avatars = mapOf("https://youtube.com/channel/UC1" to "https://yt3.googleusercontent.com/a=s240")
+        )
+        val repository = YoutubeRepository(dao, fetcher)
+        repository.addChannel(channel, emptySet()).getOrThrow()
+
+        repository.refreshAll().getOrThrow()
+        repository.refreshAll().getOrThrow()
+
+        assertEquals("https://yt3.googleusercontent.com/a=s240", dao.channels.single().thumbnailUrl)
+        assertEquals(listOf("https://youtube.com/channel/UC1"), fetcher.avatarRequests)
     }
 }
