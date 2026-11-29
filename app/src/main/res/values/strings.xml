@@ -305,4 +305,9 @@
     <string name="status_not_watched">Nezhlédnuto</string>
     <string name="watched_undo_hint">Klepnutím vrátíte zpět</string>
     <string name="video_label">Video</string>
+    <string name="action_latest_video">Poslední video</string>
+    <string name="shown_all_videos">Všechna videa</string>
+    <string name="shown_unwatched">Nezhlédnuté</string>
+    <string name="shown_watched">Zhlédnuté</string>
+    <string name="videos_filtered_empty">Žádná videa neodpovídají filtru</string>
 </resources>

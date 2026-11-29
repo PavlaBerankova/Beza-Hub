@@ -139,13 +139,13 @@ fun CompactVideoRow(
     }
 }
 
-/** "CHANNEL · WHEN" with the optional "Nové" label. */
+/** "CHANNEL · WHEN" (just "WHEN" for a blank channel, as on the channel's own page) with the optional "Nové" label. */
 @Composable
 private fun VideoMetaLine(channelTitle: String, whenLabel: String?, isNew: Boolean) {
     val c = DotTheme.colors
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            listOfNotNull(channelTitle, whenLabel).joinToString(" · ").upperCs(),
+            listOfNotNull(channelTitle.takeIf { it.isNotBlank() }, whenLabel).joinToString(" · ").upperCs(),
             style = DotType.meta.copy(fontSize = 10.sp, fontWeight = FontWeight.W600),
             color = c.textMuted,
             maxLines = 1,

@@ -272,7 +272,7 @@ fun PodcastHeader(
  * (all, unplayed, played), the right one the order. The line runs behind both so they take the room they need.
  */
 @Composable
-private fun EpisodesRow(
+fun EpisodesRow(
     filterLabel: String,
     isFiltered: Boolean,
     onFilterClick: () -> Unit,

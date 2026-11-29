@@ -13,9 +13,9 @@ import com.berpod.app.ui.theme.TabAccent
  */
 private val LightHeaderBlock = Color.Black.copy(alpha = 0.86f)
 
-/** The header block's colour: that dark grey in the light theme, the podcasts' purple in the dark one. */
+/** The header block's colour: that dark grey in the light theme, the [tab]'s deep accent in the dark one. */
 @Composable
-fun headerBlockColor(): Color = if (LocalDarkTheme.current) TabAccent.Podcasts.lightAccent else LightHeaderBlock
+fun headerBlockColor(tab: TabAccent = TabAccent.Podcasts): Color = if (LocalDarkTheme.current) tab.lightAccent else LightHeaderBlock
 
 /** Rec. 601 luma, 0..1: how bright a colour looks. */
 fun Color.luma(): Float = 0.299f * red + 0.587f * green + 0.114f * blue
