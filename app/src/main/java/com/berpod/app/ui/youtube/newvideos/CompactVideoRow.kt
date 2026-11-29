@@ -38,7 +38,7 @@ import com.berpod.app.ui.youtube.remainingVideoText
 
 /** How [CompactVideoRow] lays out a video. */
 enum class VideoRowStyle {
-    /** Text only: "CHANNEL · WHEN", title, duration with a small progress strip, queue button. */
+    /** Text only: "CHANNEL · WHEN", title (up to 3 lines), duration with a small progress strip, queue button. */
     TextOnly,
     /** Full-width 16:9 thumbnail (duration badge + progress on it), then the text with the queue button beside it. */
     FullWidthThumbnail
@@ -82,7 +82,7 @@ fun CompactVideoRow(
             ) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     VideoMetaLine(channelTitle, whenLabel, isNew)
-                    Text(video.title, style = DotType.episodeTitle, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(video.title, style = DotType.episodeTitle, color = c.text, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     if (remaining != null || fraction != null) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             remaining?.let {
@@ -129,7 +129,7 @@ fun CompactVideoRow(
                 Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         VideoMetaLine(channelTitle, whenLabel, isNew)
-                        Text(video.title, style = DotType.episodeTitle, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(video.title, style = DotType.episodeTitle, color = c.text, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     }
                     actions()
                 }
