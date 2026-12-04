@@ -122,6 +122,6 @@ Osobní projekt, který používám denně a postupně vylepšuji. Není na Goog
 
 ## Licence
 
-Kód je pod licencí [MIT](LICENSE). Fonty (Inter a Oxanium, SIL OFL 1.1) a ikony (Material Symbols, Apache 2.0) mají
+Kód je pod licencí [MIT](LICENSE). Fonty (Rubik a Oxanium, SIL OFL 1.1) a ikony (Material Symbols, Apache 2.0) mají
 vlastní licence, viz [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Obálky podcastů, náhledy videí a titulky na
 screenshotech patří jejich autorům.

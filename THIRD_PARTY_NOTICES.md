@@ -7,7 +7,7 @@ s vlastními licencemi. Úplné texty licencí jsou ve složce [`licenses/`](lic
 
 | Font | Autor | Licence | Kde je |
 |---|---|---|---|
-| **Inter** | The Inter Project Authors (Rasmus Andersson), <https://github.com/rsms/inter> | SIL Open Font License 1.1 – [text](licenses/Inter-OFL-1.1.txt) | `app/src/main/res/font/inter.ttf` |
+| **Rubik** | The Rubik Project Authors, <https://github.com/googlefonts/rubik> | SIL Open Font License 1.1 – [text](licenses/Rubik-OFL-1.1.txt) | `app/src/main/res/font/rubik.ttf` (jen latinka) |
 | **Oxanium** | The Oxanium Project Authors (Severin Meyer), <https://github.com/sevmeyer/oxanium> | SIL Open Font License 1.1 – [text](licenses/Oxanium-OFL-1.1.txt) | `app/src/main/res/font/oxanium.ttf` |
 
 ## Ikony

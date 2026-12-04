@@ -18,14 +18,17 @@ private fun oxanium(weight: Int) = Font(
 
 val Oxanium = FontFamily(oxanium(400), oxanium(500), oxanium(600), oxanium(700), oxanium(800))
 
-private fun inter(weight: Int) = Font(
-    R.font.inter,
+private fun rubik(weight: Int) = Font(
+    R.font.rubik,
     FontWeight(weight),
     variationSettings = FontVariation.Settings(FontVariation.weight(weight))
 )
 
-/** Neutral grotesque close to Apple's San Francisco (which can't be bundled); used for episode titles and all reading text. */
-val Inter = FontFamily(inter(400), inter(500), inter(600), inter(700))
+/**
+ * Soft, slightly rounded sans for episode and video titles and all reading text. A variable font, so in-between
+ * weights such as 450 (the titles) render as themselves. Bundled cut down to Latin with Czech diacritics.
+ */
+val Rubik = FontFamily(rubik(400), rubik(450), rubik(500), rubik(600), rubik(700))
 
 private fun style(size: Int, weight: Int, tracking: Double = 0.0, lineHeight: Double? = null) = TextStyle(
     fontFamily = Oxanium,
@@ -41,15 +44,15 @@ object DotType {
     val showTitle = style(34, 800, 1.0, 1.0)
     val title = style(18, 700, lineHeight = 1.25)
     val rowTitle = style(15, 600, lineHeight = 1.3)
-    /** Titles of episodes and videos in list rows: Inter, close to the type of Apple Podcasts. */
-    val episodeTitle = rowTitle.copy(fontFamily = Inter, fontSize = 16.sp, fontWeight = FontWeight(600), letterSpacing = (-0.2).sp)
+    /** Titles of episodes and videos in list rows: Rubik 450, lighter than its 600 would look (Rubik is a heavy face). */
+    val episodeTitle = rowTitle.copy(fontFamily = Rubik, fontSize = 16.sp, fontWeight = FontWeight(450), letterSpacing = (-0.1).sp)
     val body = style(14, 400, lineHeight = 1.45)
     val button = style(14, 700, 1.5)
     val segment = style(13, 600, 1.5)
     val chip = style(12, 600, 1.0)
     val label = style(11, 600, 1.5)
     val meta = style(11, 500, 1.0)
-    val reading = TextStyle(fontFamily = Inter, fontSize = 17.sp, fontWeight = FontWeight(400), lineHeight = 1.65.em)
+    val reading = TextStyle(fontFamily = Rubik, fontSize = 17.sp, fontWeight = FontWeight(400), lineHeight = 1.65.em)
 }
 
 val Typography = Typography().let { base ->
