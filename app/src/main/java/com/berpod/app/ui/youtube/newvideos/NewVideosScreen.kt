@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.berpod.app.R
+import com.berpod.app.ui.youtube.VideoCard
 import com.berpod.app.ui.articles.relativeTimeLabel
 import com.berpod.app.ui.common.AddToQueueButton
 import com.berpod.app.ui.common.EmptyState
@@ -97,11 +98,11 @@ fun NewVideosScreen(viewModelFactory: ViewModelProvider.Factory, onVideoClick: (
                 )
                 else -> {
                     val now = rememberNowMillis()
-                    LazyColumn(state = listState, contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 16.dp)) {
+                    LazyColumn(state = listState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 16.dp)) {
                         items(uiState.videos, key = { it.video.id }) { item ->
                             val isQueued = item.video.id in uiState.queuedVideoIds
                             MarkPlayedSwipe(onToggle = { viewModel.onMarkWatched(item.video.id) }) {
-                                CompactVideoRow(
+                                VideoCard(
                                     video = item.video,
                                     channelTitle = item.channelTitle,
                                     whenLabel = relativeTimeLabel(item.video.pubDateMillis, now),
