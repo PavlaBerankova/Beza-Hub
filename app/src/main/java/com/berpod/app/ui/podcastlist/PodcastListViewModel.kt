@@ -1,11 +1,13 @@
 package com.berpod.app.ui.podcastlist
 
+import android.content.SharedPreferences
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.berpod.app.data.local.PodcastFeedEntity
 import com.berpod.app.data.local.TagEntity
 import com.berpod.app.data.repository.EpisodeRepository
+import com.berpod.app.data.repository.STARTUP_REFRESH_MIN_AGE_MS
 import com.berpod.app.data.repository.PodcastRepository
 import com.berpod.app.data.repository.QueueRepository
 import com.berpod.app.ui.newepisodes.newEpisodeCounts
@@ -33,8 +35,10 @@ data class PodcastListUiState(
     /** Whether any podcast exists at all, independent of the filter. */
     val hasAnyPodcasts: Boolean = false,
     val tags: List<TagEntity> = emptyList(),
-    /** null = "Všechny". */
+    /** null = "Všechny" (or "Nové", see [showNewOnly]). */
     val selectedTagId: Long? = null,
+    /** The "Nové" filter: only podcasts with a new episode. Exclusive with a selected tag. */
+    val showNewOnly: Boolean = false,
     val renamingTag: TagEntity? = null,
     val renameError: String? = null,
     val deletingTag: TagEntity? = null,
@@ -45,18 +49,29 @@ data class PodcastListUiState(
     /** All podcasts are being refreshed, by the button or when the app opened. */
     val isRefreshing: Boolean = false,
     /** Why the last button-triggered refresh was not clean; shown once. */
-    val refreshMessage: String? = null
-)
+    val refreshMessage: String? = null,
+    val sort: PodcastSort = PodcastSort.DateAdded
+) {
+    /** Whether any podcast has a new episode; the "Nové" chip is only offered then. */
+    val hasNewEpisodes: Boolean
+        get() = newCounts.values.any { it > 0 }
+
+    /** [feeds] as the filters leave them. */
+    val shownFeeds: List<PodcastFeedEntity>
+        get() = sortedPodcasts(if (showNewOnly) feeds.filter { (newCounts[it.id] ?: 0) > 0 } else feeds, sort)
+}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PodcastListViewModel(
     private val repository: PodcastRepository,
     private val episodeRepository: EpisodeRepository,
     private val tagRepository: TagRepository,
-    private val queueRepository: QueueRepository
+    private val queueRepository: QueueRepository,
+    /** Where the chosen sort order is remembered between launches. */
+    private val prefs: SharedPreferences
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(PodcastListUiState())
+    private val _uiState = MutableStateFlow(PodcastListUiState(sort = savedSort()))
     val uiState: StateFlow<PodcastListUiState> = _uiState.asStateFlow()
 
     val tagAssignment = TagAssignmentController(tagRepository, viewModelScope)
@@ -96,7 +111,10 @@ class PodcastListViewModel(
             newEpisodeCounts(episodes, queued.toSet())
         }
             .flowOn(Dispatchers.Default)
-            .onEach { counts -> _uiState.update { it.copy(newCounts = counts) } }
+            .onEach { counts ->
+                // Nothing new left: the "Nové" chip disappears, so a filter on it falls back to "Vše".
+                _uiState.update { it.copy(newCounts = counts, showNewOnly = it.showNewOnly && counts.any { (_, n) -> n > 0 }) }
+            }
             .launchIn(viewModelScope)
         selectedTagId
             .flatMapLatest { tagId -> tagRepository.observeFeeds(tagId) }
@@ -122,7 +140,7 @@ class PodcastListViewModel(
         if (_uiState.value.isRefreshing) return
         _uiState.update { it.copy(isRefreshing = true) }
         viewModelScope.launch {
-            val result = episodeRepository.refreshAllFeeds()
+            val result = episodeRepository.refreshAllFeeds(skipCheckedWithinMs = if (announce) 0 else STARTUP_REFRESH_MIN_AGE_MS)
             val message = if (!announce) null else result.fold(
                 onSuccess = { failed -> if (failed > 0) "Aktualizace dokončena, $failed zdrojů se nepodařilo načíst" else null },
                 onFailure = { error -> error.message ?: "Aktualizace selhala" }
@@ -133,7 +151,21 @@ class PodcastListViewModel(
 
     fun onSelectTag(tagId: Long?) {
         selectedTagId.value = tagId
-        _uiState.update { it.copy(selectedTagId = tagId) }
+        _uiState.update { it.copy(selectedTagId = tagId, showNewOnly = false) }
+    }
+
+    fun onToggleSort() {
+        val next = if (_uiState.value.sort == PodcastSort.DateAdded) PodcastSort.Alphabetical else PodcastSort.DateAdded
+        prefs.edit().putString(SORT_KEY, next.name).apply()
+        _uiState.update { it.copy(sort = next) }
+    }
+
+    private fun savedSort(): PodcastSort =
+        PodcastSort.entries.firstOrNull { it.name == prefs.getString(SORT_KEY, null) } ?: PodcastSort.DateAdded
+
+    fun onSelectNew() {
+        selectedTagId.value = null
+        _uiState.update { it.copy(selectedTagId = null, showNewOnly = true) }
     }
 
     fun onOpenTagDialog(feed: PodcastFeedEntity) =
@@ -172,15 +204,18 @@ class PodcastListViewModel(
     }
 
     companion object {
+        private const val SORT_KEY = "podcast_sort"
+
         fun factory(
             repository: PodcastRepository,
             episodeRepository: EpisodeRepository,
             tagRepository: TagRepository,
-            queueRepository: QueueRepository
+            queueRepository: QueueRepository,
+            prefs: SharedPreferences
         ) = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                return PodcastListViewModel(repository, episodeRepository, tagRepository, queueRepository) as T
+                return PodcastListViewModel(repository, episodeRepository, tagRepository, queueRepository, prefs) as T
             }
         }
     }

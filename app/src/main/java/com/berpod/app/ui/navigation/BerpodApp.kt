@@ -134,7 +134,7 @@ fun BerpodApp(container: AppContainer) {
             containerColor = DotTheme.colors.background,
             // A podcast's and an episode's page tint their header up behind the status bar, so they pad for it themselves.
             contentWindowInsets = if (fullscreen) WindowInsets(0) else when (currentRoute) {
-                Screen.PodcastEpisodes.route, Screen.EpisodeDetail.route -> ScaffoldDefaults.contentWindowInsets.exclude(WindowInsets.statusBars)
+                Screen.PodcastEpisodes.route, Screen.EpisodeDetail.route, Screen.YoutubeChannel.route -> ScaffoldDefaults.contentWindowInsets.exclude(WindowInsets.statusBars)
                 else -> ScaffoldDefaults.contentWindowInsets
             },
             bottomBar = {
@@ -142,8 +142,9 @@ fun BerpodApp(container: AppContainer) {
                 if (fullscreen) return@Scaffold
                 val showNavigation = bottomTabs.any { it.route == currentRoute }
                 Column {
-                    // The full player already shows everything the mini player would.
-                    if (playbackState.currentEpisodeId != null && currentRoute != Screen.Player.route) {
+                    // Only in the Podcasts tab (and its detail pages); the full player already shows everything the mini player would.
+                    val inPodcastsTab = tabAccentFor(currentRoute) == TabAccent.Podcasts
+                    if (playbackState.currentEpisodeId != null && inPodcastsTab && currentRoute != Screen.Player.route) {
                         // Podcast playback keeps the podcast colour wherever the mini player shows up.
                         TabAccentTheme(TabAccent.Podcasts) {
                             MiniPlayerBar(
@@ -205,6 +206,13 @@ fun BerpodApp(container: AppContainer) {
                 }
             }
             val openVideo: (Long) -> Unit = { id -> navController.navigate(Screen.YoutubeVideo.createRoute(id)) }
+            // YouTube › Fronta, from a channel's page.
+            val openVideoQueue: () -> Unit = {
+                youtubeSection = YoutubeSection.Queue
+                if (!navController.popBackStack(Screen.YouTube.route, inclusive = false)) {
+                    navController.navigate(Screen.YouTube.route) { launchSingleTop = true }
+                }
+            }
             NavHost(
                 navController = navController,
                 startDestination = Screen.Podcasts.route,
@@ -217,7 +225,8 @@ fun BerpodApp(container: AppContainer) {
                             container.podcastRepository,
                             container.episodeRepository,
                             container.tagRepository,
-                            container.queueRepository
+                            container.queueRepository,
+                            LocalContext.current.getSharedPreferences("podcastList", Context.MODE_PRIVATE)
                         ),
                         queueFactory = QueueViewModel.factory(
                             container.queueRepository,
@@ -354,7 +363,8 @@ fun BerpodApp(container: AppContainer) {
                     YoutubeChannelScreen(
                         viewModelFactory = YoutubeChannelViewModel.factory(container.youtubeRepository, container.videoQueueRepository, channelId),
                         onBack = { navController.popBackStack() },
-                        onVideoClick = openVideo
+                        onVideoClick = openVideo,
+                        onOpenQueue = openVideoQueue
                     )
                 }
                 composable(

@@ -31,16 +31,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.berpod.app.R
+import com.berpod.app.ui.youtube.VideoCard
 import com.berpod.app.ui.articles.relativeTimeLabel
 import com.berpod.app.ui.common.AddToQueueButton
 import com.berpod.app.ui.common.EmptyState
 import com.berpod.app.ui.common.MarkPlayedSwipe
 import com.berpod.app.ui.common.TagChipRow
 import com.berpod.app.ui.dot.DotIcons
-import com.berpod.app.ui.dot.SectionSeparator
 import com.berpod.app.ui.dot.rememberNowMillis
 import com.berpod.app.ui.theme.DotTheme
-import com.berpod.app.ui.youtube.groupByDay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -99,28 +98,17 @@ fun NewVideosScreen(viewModelFactory: ViewModelProvider.Factory, onVideoClick: (
                 )
                 else -> {
                     val now = rememberNowMillis()
-                    val groups = groupByDay(uiState.videos, now)
-                    LazyColumn(state = listState, contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 16.dp)) {
-                        groups.forEach { (label, videos) ->
-                            item(key = "day-$label") {
-                                SectionSeparator(
-                                    left = label,
-                                    right = videos.size.toString(),
-                                    modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
-                                    leadingSquare = label == "DNES"
-                                )
-                            }
-                            items(videos, key = { it.video.id }) { item ->
-                                val isQueued = item.video.id in uiState.queuedVideoIds
-                                MarkPlayedSwipe(onToggle = { viewModel.onMarkWatched(item.video.id) }) {
-                                    CompactVideoRow(
-                                        video = item.video,
-                                        channelTitle = item.channelTitle,
-                                        whenLabel = relativeTimeLabel(item.video.pubDateMillis, now),
-                                        onClick = { onVideoClick(item.video.id) }
-                                    ) {
-                                        AddToQueueButton(isQueued) { viewModel.onAddToQueue(item.video.id) }
-                                    }
+                    LazyColumn(state = listState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 16.dp)) {
+                        items(uiState.videos, key = { it.video.id }) { item ->
+                            val isQueued = item.video.id in uiState.queuedVideoIds
+                            MarkPlayedSwipe(onToggle = { viewModel.onMarkWatched(item.video.id) }) {
+                                VideoCard(
+                                    video = item.video,
+                                    channelTitle = item.channelTitle,
+                                    whenLabel = relativeTimeLabel(item.video.pubDateMillis, now),
+                                    onClick = { onVideoClick(item.video.id) }
+                                ) {
+                                    AddToQueueButton(isQueued) { viewModel.onAddToQueue(item.video.id) }
                                 }
                             }
                         }

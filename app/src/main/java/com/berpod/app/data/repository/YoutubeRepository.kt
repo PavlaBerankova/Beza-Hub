@@ -36,7 +36,10 @@ class YoutubeRepository(
     /** Finds the channel behind an address the user typed (a feed, a channel page, or a @handle), without saving it. */
     suspend fun resolve(rawUrl: String): Result<ParsedYoutubeChannel> = runCatching {
         val url = requireNotNull(normalizeChannelUrl(rawUrl)) { "Zadejte adresu kanálu, @handle nebo RSS" }
-        fetcher.resolve(url)
+        val channel = fetcher.resolve(url)
+        // The feed has no picture; the channel's page does (looked up only here and for channels still without one).
+        if (channel.thumbnailUrl != null || channel.channelUrl == null) channel
+        else channel.copy(thumbnailUrl = fetcher.findAvatar(channel.channelUrl))
     }
 
     suspend fun addChannel(channel: ParsedYoutubeChannel, tagIds: Set<Long>): Result<Long> = runCatching {
@@ -66,10 +69,16 @@ class YoutubeRepository(
         return refreshAll()
     }
 
-    /** Fetches every channel; new videos are added, known ones left as they are. Returns how many failed. */
+    /**
+     * Fetches every channel; new videos are added, known ones left as they are. A channel still without
+     * a picture gets another try at one. Returns how many channels failed.
+     */
     suspend fun refreshAll(): Result<Int> = runCatching {
         var failures = 0
         dao.getChannels().forEach { channel ->
+            if (channel.thumbnailUrl == null && channel.channelUrl != null) {
+                fetcher.findAvatar(channel.channelUrl)?.let { dao.setThumbnail(channel.id, it) }
+            }
             runCatching { fetcher.resolve(channel.rssUrl) }
                 .onSuccess { parsed ->
                     val now = System.currentTimeMillis()

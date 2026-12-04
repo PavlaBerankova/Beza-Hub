@@ -42,6 +42,9 @@ interface YoutubeDao {
     @Query("UPDATE youtube_channels SET lastFetchedAt = :at WHERE id = :channelId")
     suspend fun setFetchedAt(channelId: Long, at: Long)
 
+    @Query("UPDATE youtube_channels SET thumbnailUrl = :thumbnailUrl WHERE id = :channelId")
+    suspend fun setThumbnail(channelId: Long, thumbnailUrl: String)
+
     @Query("DELETE FROM youtube_channels WHERE id = :channelId")
     suspend fun deleteChannel(channelId: Long)
 

@@ -18,6 +18,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.text.style.TextOverflow
+import com.berpod.app.ui.dot.DotFilterButton
+import com.berpod.app.ui.dot.upperCs
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarHost
@@ -50,11 +56,11 @@ import com.berpod.app.ui.common.RenameTagDialog
 import com.berpod.app.ui.common.TagPickerSheet
 import com.berpod.app.ui.common.podcastTagTexts
 import com.berpod.app.ui.common.TagChipRow
-import com.berpod.app.ui.dot.SectionSeparator
 import com.berpod.app.ui.dot.subscriptionCountText
 import com.berpod.app.ui.dot.CoverImage
 import com.berpod.app.ui.dot.DotIconButton
 import com.berpod.app.ui.dot.DotIcons
+import androidx.compose.foundation.layout.size
 import com.berpod.app.ui.theme.DotTheme
 
 
@@ -92,21 +98,26 @@ fun PodcastListScreen(viewModelFactory: ViewModelProvider.Factory, onPodcastClic
         }
     ) { paddingValues ->
         Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
-            if (uiState.tags.isNotEmpty()) {
+            if (uiState.hasAnyPodcasts) {
                 TagChipRow(
                     tags = uiState.tags,
                     selectedTagId = uiState.selectedTagId,
                     onSelect = viewModel::onSelectTag,
+                    onSelectNew = if (uiState.hasNewEpisodes) viewModel::onSelectNew else null,
+                    newSelected = uiState.showNewOnly,
                     onRenameRequest = viewModel::onRequestRenameTag,
                     onDeleteRequest = viewModel::onRequestDeleteTag
                 )
             }
             if (uiState.hasAnyPodcasts) {
-                val tagName = uiState.tags.firstOrNull { it.id == uiState.selectedTagId }?.name
-                SectionSeparator(
-                    left = subscriptionCountText(uiState.feeds.size),
-                    right = tagName,
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 16.dp)
+                val tagName = if (uiState.showNewOnly) stringResource(R.string.filter_new)
+                else uiState.tags.firstOrNull { it.id == uiState.selectedTagId }?.name
+                PodcastInfoRow(
+                    count = subscriptionCountText(uiState.shownFeeds.size),
+                    tagName = tagName,
+                    sort = uiState.sort,
+                    onToggleSort = viewModel::onToggleSort,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp)
                 )
             }
             when {
@@ -115,7 +126,7 @@ fun PodcastListScreen(viewModelFactory: ViewModelProvider.Factory, onPodcastClic
                     title = stringResource(R.string.empty_state_title),
                     subtitle = stringResource(R.string.empty_state_subtitle)
                 )
-                uiState.feeds.isEmpty() -> EmptyState(
+                uiState.shownFeeds.isEmpty() -> EmptyState(
                     icon = DotIcons.Tag,
                     title = stringResource(R.string.tag_filter_empty),
                     subtitle = stringResource(R.string.tag_filter_empty_subtitle)
@@ -126,7 +137,7 @@ fun PodcastListScreen(viewModelFactory: ViewModelProvider.Factory, onPodcastClic
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(uiState.feeds, key = { it.id }) { feed ->
+                    items(uiState.shownFeeds, key = { it.id }) { feed ->
                         PodcastGridItem(
                             feed = feed,
                             newCount = uiState.newCounts[feed.id] ?: 0,
@@ -172,10 +183,41 @@ fun PodcastListScreen(viewModelFactory: ViewModelProvider.Factory, onPodcastClic
     }
 }
 
+/** "[PŘIDÁNO ⌄] ——— ŠTÍTEK 12 ODBĚRŮ": the sort toggle, the active filter and the list's size. */
+@Composable
+private fun PodcastInfoRow(
+    count: String,
+    tagName: String?,
+    sort: PodcastSort,
+    onToggleSort: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val c = DotTheme.colors
+    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        DotFilterButton(
+            label = stringResource(sort.labelRes()),
+            highlighted = false,
+            onClick = onToggleSort,
+            flipped = sort == PodcastSort.Alphabetical,
+            // The button's own start padding would push it in from the screen's edge.
+            modifier = Modifier.offset(x = (-10).dp)
+        )
+        HorizontalDivider(modifier = Modifier.weight(1f), color = c.divider)
+        if (tagName != null) Text(tagName.upperCs(), style = DotType.label, color = c.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(count.upperCs(), style = DotType.label, color = c.textMuted)
+    }
+}
+
+private fun PodcastSort.labelRes() = when (this) {
+    PodcastSort.DateAdded -> R.string.sort_date_added
+    PodcastSort.Alphabetical -> R.string.sort_alphabetical
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun PodcastGridItem(feed: PodcastFeedEntity, newCount: Int, onClick: () -> Unit, onLongClick: () -> Unit) {
-    val description = if (newCount > 0) "${feed.title}, ${stringResource(R.string.badge_new_count_description, newCount)}" else feed.title
+    val newDescription = if (newCount > 0) "${feed.title}, ${stringResource(R.string.badge_new_count_description, newCount)}" else feed.title
+    val description = if (feed.hasPaidSubscription) "$newDescription, ${stringResource(R.string.paid_subscription_description)}" else newDescription
     // The badge sits on the cover's corner and sticks out of it, so only the cover itself is clipped.
     Box(modifier = Modifier.semantics { contentDescription = description }) {
         CoverImage(
@@ -186,8 +228,15 @@ private fun PodcastGridItem(feed: PodcastFeedEntity, newCount: Int, onClick: () 
                 .clip(RoundedCornerShape(14.dp))
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
         )
+        if (feed.hasPaidSubscription) PaidSubscriptionFrame(Modifier.matchParentSize())
         if (newCount > 0) NewCountBadge(newCount, Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-6).dp))
     }
+}
+
+/** An accent-coloured frame just inside the cover's edge, following its rounding: the user pays a subscription for this podcast. */
+@Composable
+private fun PaidSubscriptionFrame(modifier: Modifier = Modifier) {
+    Box(modifier = modifier.clearAndSetSemantics {}.border(1.5.dp, DotTheme.colors.accent, RoundedCornerShape(14.dp)))
 }
 
 /** The number of new episodes, in a small squared accent badge on the cover's corner (99+ when it is more). */

@@ -3,6 +3,7 @@ package com.berpod.app
 import android.Manifest
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -11,6 +12,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.berpod.app.ui.common.LocalDownloads
 import com.berpod.app.ui.navigation.BerpodApp
 import com.berpod.app.ui.theme.BerpodTheme
@@ -21,6 +23,9 @@ class MainActivity : ComponentActivity() {
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* denial just means no visible notification */ }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The launch screen stays at least MIN_SPLASH_MS, so it doesn't just flicker past on a fast start.
+        val shownAt = SystemClock.uptimeMillis()
+        installSplashScreen().setKeepOnScreenCondition { SystemClock.uptimeMillis() - shownAt < MIN_SPLASH_MS }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
@@ -46,3 +51,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
+/** How long the launch screen shows at the least. */
+private const val MIN_SPLASH_MS = 1_200L

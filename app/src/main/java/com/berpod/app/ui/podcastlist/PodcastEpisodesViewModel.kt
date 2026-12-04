@@ -35,6 +35,9 @@ data class PodcastEpisodesUiState(
     val feedRssUrl: String = "",
     val episodeSort: EpisodeSort = EpisodeSort.NewestFirst,
     val episodeFilter: EpisodeFilter = EpisodeFilter.All,
+    /** The search field under the header is open; [searchQuery] is what was typed (matched in titles and descriptions). */
+    val isSearching: Boolean = false,
+    val searchQuery: String = "",
     /** Set while the "mark all" confirmation is up: true to mark played, false to mark unplayed. */
     val confirmMarkAllPlayed: Boolean? = null,
     /** The edit-RSS dialog is open; [rssError] is why the last save was refused. */
@@ -44,6 +47,8 @@ data class PodcastEpisodesUiState(
     /** The podcast's custom link, if it has one; [isEditingLink] is the add/edit dialog, [linkError] why the last save was refused. */
     val feedLinkTitle: String? = null,
     val feedLinkUrl: String? = null,
+    /** The user pays a subscription for this podcast. */
+    val hasPaidSubscription: Boolean = false,
     val isEditingLink: Boolean = false,
     val linkError: String? = null,
     /** Names of the tags this podcast carries, alphabetical. */
@@ -90,7 +95,8 @@ class PodcastEpisodesViewModel(
                         feedAuthor = feed?.author,
                         feedRssUrl = feed?.rssUrl.orEmpty(),
                         feedLinkTitle = feed?.linkTitle,
-                        feedLinkUrl = feed?.linkUrl
+                        feedLinkUrl = feed?.linkUrl,
+                        hasPaidSubscription = feed?.hasPaidSubscription ?: false
                     )
                 }
             }
@@ -150,6 +156,11 @@ class PodcastEpisodesViewModel(
     /** Newest first ↔ oldest first. */
     fun onToggleSort() = _uiState.update { it.copy(episodeSort = nextEpisodeSort(it.episodeSort)) }
 
+    /** Opens the search field, or closes it (forgetting the query) when it is already open. */
+    fun onToggleSearch() = _uiState.update { if (it.isSearching) it.copy(isSearching = false, searchQuery = "") else it.copy(isSearching = true) }
+
+    fun onSearchQueryChange(query: String) = _uiState.update { it.copy(searchQuery = query) }
+
     fun onRequestMarkAll(played: Boolean) = _uiState.update { it.copy(confirmMarkAllPlayed = played) }
 
     fun onCancelMarkAll() = _uiState.update { it.copy(confirmMarkAllPlayed = null) }
@@ -200,6 +211,11 @@ class PodcastEpisodesViewModel(
             podcastRepository.setLink(feedId, title.trim().ifBlank { null }, url)
             _uiState.update { it.copy(isEditingLink = false, linkError = null, snackbarMessage = "Odkaz uložen") }
         }
+    }
+
+    fun onTogglePaidSubscription() {
+        val paid = !_uiState.value.hasPaidSubscription
+        viewModelScope.launch { podcastRepository.setPaidSubscription(feedId, paid) }
     }
 
     fun onRemoveLink() {

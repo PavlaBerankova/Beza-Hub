@@ -9,6 +9,10 @@ import kotlinx.coroutines.Job
 import com.berpod.app.ui.common.TagAssignState
 import com.berpod.app.data.local.TagEntity
 import com.berpod.app.data.repository.YoutubeRepository
+import com.berpod.app.ui.podcastlist.EpisodeFilter
+import com.berpod.app.ui.podcastlist.EpisodeSort
+import com.berpod.app.ui.podcastlist.nextEpisodeFilter
+import com.berpod.app.ui.podcastlist.nextEpisodeSort
 import com.berpod.app.ui.youtube.WatchedUndo
 import com.berpod.app.ui.youtube.markWatched
 import com.berpod.app.ui.youtube.undoMarkWatched
@@ -25,6 +29,16 @@ import kotlinx.coroutines.launch
 
 data class YoutubeChannelUiState(
     val channelTitle: String = "",
+    val channelThumbnailUrl: String? = null,
+    /** The channel's YouTube page, for "Otevřít v aplikaci YouTube". */
+    val channelUrl: String? = null,
+    /** Names of the channel's categories, in their own order; the first one shows above the title. */
+    val categoryNames: List<String> = emptyList(),
+    val filter: EpisodeFilter = EpisodeFilter.All,
+    val sort: EpisodeSort = EpisodeSort.NewestFirst,
+    val confirmDelete: Boolean = false,
+    /** Set once the channel is deleted; the screen then goes back. */
+    val deleted: Boolean = false,
     val videos: List<VideoWithChannel> = emptyList(),
     val queuedVideoIds: Set<Long> = emptySet(),
     val snackbarMessage: String? = null,
@@ -33,7 +47,7 @@ data class YoutubeChannelUiState(
     val categories: TagAssignState? = null
 )
 
-/** One channel's own videos (tapping a tile in Kanály); the simple list, no hero header. */
+/** One channel's page (tapping a tile in Kanály): a header like a podcast's, then its videos. */
 class YoutubeChannelViewModel(
     private val youtubeRepository: YoutubeRepository,
     private val videoQueueRepository: VideoQueueRepository,
@@ -45,10 +59,23 @@ class YoutubeChannelViewModel(
 
     init {
         combine(youtubeRepository.observeChannels(), youtubeRepository.observeVideos()) { channels, videos ->
-            val title = channels.firstOrNull { it.id == channelId }?.title.orEmpty()
-            title to videos.filter { it.video.feedId == channelId }
+            channels.firstOrNull { it.id == channelId } to videos.filter { it.video.feedId == channelId }
         }
-            .onEach { (title, videos) -> _uiState.update { it.copy(channelTitle = title, videos = videos) } }
+            .onEach { (channel, videos) ->
+                _uiState.update {
+                    it.copy(
+                        channelTitle = channel?.title ?: it.channelTitle,
+                        channelThumbnailUrl = channel?.thumbnailUrl,
+                        channelUrl = channel?.channelUrl,
+                        videos = videos
+                    )
+                }
+            }
+            .launchIn(viewModelScope)
+        combine(youtubeRepository.observeTags(), youtubeRepository.observeTagIdsForChannel(channelId)) { tags, ids ->
+            tags.filter { it.id in ids }.map { it.name }
+        }
+            .onEach { names -> _uiState.update { it.copy(categoryNames = names) } }
             .launchIn(viewModelScope)
         videoQueueRepository.observeQueuedVideoIds()
             .onEach { ids -> _uiState.update { it.copy(queuedVideoIds = ids) } }
@@ -90,8 +117,26 @@ class YoutubeChannelViewModel(
 
     /** Leaving the page for good: the new videos shown here have been seen. Outlives the view model's own scope. */
     override fun onCleared() {
+        if (_uiState.value.deleted) return
         @OptIn(DelicateCoroutinesApi::class)
         GlobalScope.launch { runCatching { youtubeRepository.markChannelSeen(channelId) } }
+    }
+
+    /** Each tap moves on: all, unwatched, watched, all again. */
+    fun onFilterClick() = _uiState.update { it.copy(filter = nextEpisodeFilter(it.filter)) }
+
+    fun onSortClick() = _uiState.update { it.copy(sort = nextEpisodeSort(it.sort)) }
+
+    fun onRequestDelete() = _uiState.update { it.copy(confirmDelete = true) }
+
+    fun onCancelDelete() = _uiState.update { it.copy(confirmDelete = false) }
+
+    fun onConfirmDelete() {
+        _uiState.update { it.copy(confirmDelete = false) }
+        viewModelScope.launch {
+            youtubeRepository.deleteChannel(channelId)
+            _uiState.update { it.copy(deleted = true) }
+        }
     }
 
     fun onAddToQueue(videoId: Long) {

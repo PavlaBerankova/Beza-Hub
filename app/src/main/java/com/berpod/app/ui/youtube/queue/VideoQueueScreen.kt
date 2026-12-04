@@ -1,21 +1,18 @@
 package com.berpod.app.ui.youtube.queue
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import com.berpod.app.data.local.QueueVideoItem
+import com.berpod.app.ui.dot.formatDotDate
+import com.berpod.app.ui.youtube.VideoCard
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -31,48 +28,36 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalUriHandler
-import com.berpod.app.data.remote.webUrlOrNull
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.berpod.app.R
-import com.berpod.app.data.local.QueueVideoItem
 import com.berpod.app.data.local.moveAfterDrag
 import com.berpod.app.data.local.stepAnchors
 import com.berpod.app.ui.common.EmptyState
 import com.berpod.app.ui.common.MarkPlayedBackground
 import com.berpod.app.ui.common.TagChipRow
-import com.berpod.app.ui.dot.DotIcon
 import com.berpod.app.ui.dot.DotIcons
 import com.berpod.app.ui.dot.SectionSeparator
-import com.berpod.app.ui.dot.upperCs
 import com.berpod.app.ui.theme.DotTheme
-import com.berpod.app.ui.theme.DotType
-import com.berpod.app.ui.youtube.newvideos.CompactVideoRow
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -82,7 +67,6 @@ fun VideoQueueScreen(viewModelFactory: ViewModelProvider.Factory, onVideoClick: 
     val viewModel: VideoQueueViewModel = viewModel(factory = viewModelFactory)
     val uiState by viewModel.uiState.collectAsState()
     val c = DotTheme.colors
-    val uriHandler = LocalUriHandler.current
 
     val snackbarHostState = remember { SnackbarHostState() }
     val removedMessage = stringResource(R.string.queue_removed)
@@ -112,40 +96,6 @@ fun VideoQueueScreen(viewModelFactory: ViewModelProvider.Factory, onVideoClick: 
                     right = videoQueueTotalText(uiState.visibleItems)?.let { stringResource(R.string.queue_total, it) },
                     modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp)
                 )
-                val first = uiState.visibleItems.first()
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .weight(3f)
-                            .height(50.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(c.accent)
-                            .clickable { onVideoClick(first.video.id) },
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        DotIcon(DotIcons.PlaySolid, 16.dp)
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.action_resume).upperCs(), style = DotType.button, color = c.onAccent)
-                    }
-                    Row(
-                        modifier = Modifier
-                            .weight(2f)
-                            .height(50.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .border(1.dp, c.outline, RoundedCornerShape(14.dp))
-                            .clickable { webUrlOrNull(first.video.videoUrl)?.let(uriHandler::openUri) },
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        DotIcon(DotIcons.OpenExternal, 18.dp)
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.in_youtube_button).upperCs(), style = DotType.button.copy(fontSize = 12.sp), color = c.text, maxLines = 1)
-                    }
-                }
             }
             if (uiState.tags.isNotEmpty()) {
                 TagChipRow(tags = uiState.tags, selectedTagId = uiState.selectedTagId, onSelect = viewModel::onSelectTag)
@@ -246,13 +196,7 @@ private fun ReorderableVideoQueueList(uiState: VideoQueueUiState, viewModel: Vid
                                 )
                             }
                     ) {
-                        CompactVideoRow(
-                            video = item.video,
-                            channelTitle = item.channelTitle,
-                            whenLabel = null,
-                            onClick = { onVideoClick(item.video.id) },
-                            showDivider = true
-                        )
+                        VideoCard(video = item.video, channelTitle = item.channelTitle, whenLabel = formatDotDate(item.video.pubDateMillis), onClick = { onVideoClick(item.video.id) })
                     }
                 }
             }

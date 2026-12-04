@@ -18,26 +18,31 @@ Design a logika jsou ale plně moje. Vzhled, rozložení obrazovek, barvy, chov�
 ## Co aplikace umí
 
 ### Podcasty
-- **Odběry**: přidání podcastu adresou RSS nebo webu, mřížka obálek, **odznak s počtem nových epizod** na každé obálce.
+- **Odběry**: přidání podcastu adresou RSS nebo webu, mřížka obálek, **odznak s počtem nových epizod** na každé obálce, řazení *nově přidané / od A do Z* a filtr **Nové**, který ukáže jen podcasty s novými epizodami.
+- **Placené předplatné**: podcast jde označit jako placený, v mřížce pak má rámeček; k podcastu jde přidat **vlastní odkaz**, třeba na správu předplatného.
 - **Štítky**: podcasty se dají třídit do vlastních kategorií a podle nich filtrovat.
 - **Fronta**: přetahováním řazená fronta k poslechu, přepínání nejnovější/nejstarší, filtr podle štítku.
-- **Řádek epizody** (podle Apple Podcasts): malá obálka, datum, název, tlačítko přehrát s časem, který zbývá, a vpravo menu **⋯** se vším, co se s epizodou dá dělat: stáhnout, přidat do fronty nebo odebrat z fronty, označit jako přehranou nebo nepřehranou, otevřít detail epizody nebo podcastu.
+- **Řádek epizody**: malá obálka, datum, název, tlačítko přehrát s časem, který zbývá, a vpravo menu **⋯** se vším, co se s epizodou dá dělat: stáhnout, přidat do fronty nebo odebrat z fronty, označit jako přehranou nebo nepřehranou, otevřít detail epizody nebo podcastu.
 - **Nové epizody**: zvlášť záložka není, nové epizody poznáte podle odznaku s počtem na obálce podcastu a podle štítku *NOVÁ* u epizody v detailu podcastu. Při přidání podcastu se jeho starší epizody za nové nepočítají. Epizodu lze z nových odebrat (menu ⋯ → *Odebrat z nových*), aniž by se označila jako přehraná.
-- **Detail podcastu**: přepínání filtru *vše / nepřehrané / přehrané* a řazení jedním klepnutím; v menu hromadné označení epizod jako přehrané nebo nepřehrané, úprava adresy RSS, smazání podcastu a **vlastní odkaz** s vlastním názvem (např. na správu placeného předplatného), který se otevře v prohlížeči.
+- **Detail podcastu**: tmavá hlavička s obálkou, počtem epizod a tím, jak často podcast vychází; **hledání v epizodách** (bez ohledu na diakritiku), přepínání filtru *vše / nepřehrané / přehrané* a řazení jedním klepnutím; v menu hromadné označení epizod jako přehrané nebo nepřehrané, úprava adresy RSS, smazání podcastu a vlastní odkaz.
 - **Detail epizody**: popis, **kapitoly** z popisku (klepnutím se skočí na místo v epizodě), sdílení.
-- **Přehrávač**: minipřehrávač i celá obrazovka, přehrávání na pozadí a z notifikace, posun o 15 s zpět a o 30 s vpřed, rychlost, **časovač spánku**, po spuštění aplikace se hned obnoví naposledy puštěná epizoda tam, kde jsem skončila.
+- **Přehrávač**: minipřehrávač (v záložce Podcasty) i celá obrazovka, přehrávání na pozadí a z notifikace, posun o 15 s zpět a o 30 s vpřed, rychlost, **časovač spánku**, po spuštění aplikace se hned obnoví naposledy puštěná epizoda tam, kde jsem skončila.
 - **Stahování pro offline poslech**: tlačítkem v detailu epizody, v menu ⋯ u epizody nebo swipem doleva ve frontě; stahuje se na pozadí a umí pokračovat po přerušení. Epizoda se **stáhne sama i při přidání do fronty**. Výchozí je stahovat jen přes Wi-Fi a po dohrání epizodu automaticky smazat (všechno jde v nastavení vypnout).
 - **Gesta**: swipe doprava označí epizodu jako přehranou, swipe doleva ve frontě ji stáhne.
 
 ### YouTube
-Kanály, nová videa, fronta videí a přehrávání přímo v aplikaci. Sledují se přes RSS, takže není potřeba žádný účet ani API klíč.
+- **Kanály** se přidávají přes `@handle`, odkaz na kanál nebo RSS, takže není potřeba žádný účet ani API klíč. V mřížce mají svůj skutečný obrázek a odznak s počtem nových videí.
+- **Stránka kanálu** s tmavou hlavičkou jako u podcastu: obrázek, kategorie, počet videí a jak často kanál vydává, filtr *všechna / nezhlédnutá / zhlédnutá* a řazení.
+- **Nové a Fronta**: videa jako karty s náhledem přes celou šířku, datem, kanálem a názvem a tlačítky **V YouTube** a **V prohlížeči**. Videa se v aplikaci nepřehrávají, otevírají se v aplikaci YouTube nebo v prohlížeči.
+- **Kategorie** kanálů a filtr podle nich, swipe doprava označí video jako zhlédnuté.
 
 ### Články
 Odběr RSS zdrojů blogů a webů, seznam článků, **filtr podle data** (dnes / týden / měsíc, jedním klepnutím, kombinuje se se štítky) a čtečka s upraveným zobrazením.
 
 ### Nastavení a vzhled
 - Světlý a tmavý režim (dokud ho nepřepnu, řídí se telefonem).
-- Každá záložka má vlastní barvu zvýraznění; barvy jsou ověřené testem na čitelnost.
+- Každá záložka má vlastní barvu zvýraznění (podcasty malinová, YouTube červená, články zelená); barvy jsou ověřené testem na čitelnost.
+- Vlastní ikona a úvodní obrazovka s tečkovým prstencem a ekvalizérem jako ve velkém přehrávači.
 
 ## Screenshoty
 
@@ -45,27 +50,34 @@ Odběr RSS zdrojů blogů a webů, seznam článků, **filtr podle data** (dnes 
 |:--:|:--:|:--:|
 | <img src="docs/screenshots/01-podcasts.png" width="230"> | <img src="docs/screenshots/02-queue.png" width="230"> | <img src="docs/screenshots/03-player.png" width="230"> |
 
-| Detail podcastu | Detail epizody | Čtečka článku |
+| Detail podcastu | Detail epizody | Nastavení |
 |:--:|:--:|:--:|
-| <img src="docs/screenshots/05-podcast-detail.png" width="230"> | <img src="docs/screenshots/06-episode-detail.png" width="230"> | <img src="docs/screenshots/11-article-reader.png" width="230"> |
+| <img src="docs/screenshots/05-podcast-detail.png" width="230"> | <img src="docs/screenshots/06-episode-detail.png" width="230"> | <img src="docs/screenshots/09-settings.png" width="230"> |
 
-| YouTube | Články | Nastavení |
+| YouTube: kanály | YouTube: fronta | Stránka kanálu |
 |:--:|:--:|:--:|
-| <img src="docs/screenshots/07-youtube.png" width="230"> | <img src="docs/screenshots/08-articles.png" width="230"> | <img src="docs/screenshots/09-settings.png" width="230"> |
+| <img src="docs/screenshots/07-youtube.png" width="230"> | <img src="docs/screenshots/10-youtube-queue.png" width="230"> | <img src="docs/screenshots/12-youtube-channel.png" width="230"> |
+
+| Články | Čtečka článku |
+|:--:|:--:|
+| <img src="docs/screenshots/08-articles.png" width="230"> | <img src="docs/screenshots/11-article-reader.png" width="230"> |
+
+Snímky jsou z emulátoru s testovacími daty.
 
 ## Technologie
 
 | Oblast | Použito |
 |---|---|
 | Jazyk, UI | Kotlin, Jetpack Compose, Material 3 |
-| Databáze | Room (aktuálně schéma verze 11, s migracemi) |
+| Databáze | Room (aktuálně schéma verze 17, s migracemi) |
 | Přehrávání | Media3 (ExoPlayer + MediaSession), přehrávání na pozadí |
 | Stahování | WorkManager, OkHttp (s navázáním přerušeného stahování) |
 | Navigace | Navigation Compose |
 | Obrázky | Coil |
 | RSS | rssparser |
-| YouTube | android-youtube-player |
+| YouTube | RSS kanálů; obrázek kanálu ze stránky kanálu (`og:image`); vestavěný přehrávač android-youtube-player je v kódu, ale vypnutý |
 | Řazení tažením | Reorderable |
+| Úvodní obrazovka | AndroidX Core SplashScreen |
 | Testy | JUnit, kotlinx-coroutines-test |
 
 Minimální verze Androidu je 8.0 (API 26).
@@ -81,7 +93,7 @@ Jednoduchá vrstvená architektura bez frameworku na DI:
 - `ui/...` – obrazovky v Compose a jejich ViewModely (po funkcích: `podcasts`, `queue`, `player`, `youtube`, `articles`, `settings`…)
 - `di/AppContainer` – ruční sestavení závislostí
 
-Logika (řazení, filtry, výpočty počtů, pravidla stahování…) je vytažená do čistých funkcí, které pokrývá zhruba 180 jednotkových testů.
+Logika (řazení, filtry, výpočty počtů, pravidla stahování…) je vytažená do čistých funkcí, které pokrývá přes 220 jednotkových testů. Při každém pull requestu je na GitHubu automaticky sestaví a spustí GitHub Actions a Dependabot hlídá nové verze knihoven.
 
 ## Jak to vzniklo
 
@@ -110,6 +122,6 @@ Osobní projekt, který používám denně a postupně vylepšuji. Není na Goog
 
 ## Licence
 
-Kód je pod licencí [MIT](LICENSE). Fonty (Inter a Oxanium, SIL OFL 1.1) a ikony (Material Symbols, Apache 2.0) mají
+Kód je pod licencí [MIT](LICENSE). Fonty (Rubik a Oxanium, SIL OFL 1.1) a ikony (Material Symbols, Apache 2.0) mají
 vlastní licence, viz [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Obálky podcastů, náhledy videí a titulky na
 screenshotech patří jejich autorům.

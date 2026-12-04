@@ -19,4 +19,24 @@ class YoutubeChannelFetcherTest {
         assertNull(normalizeChannelUrl("   "))
         assertNull(normalizeChannelUrl("@"))
     }
+
+    @Test
+    fun `the channel picture comes from og image, asked for at 240 px`() {
+        val html = """<head><meta property="og:title" content="X"><meta property="og:image" content="https://yt3.googleusercontent.com/abc=s900-c-k-c0x00ffffff-no-rj"></head>"""
+        assertEquals("https://yt3.googleusercontent.com/abc=s240-c-k-c0x00ffffff-no-rj", parseChannelAvatar(html))
+    }
+
+    @Test
+    fun `a picture without a size suffix is kept as it is`() {
+        val html = """<meta property="og:image" content="https://yt3.ggpht.com/abc">"""
+        assertEquals("https://yt3.ggpht.com/abc", parseChannelAvatar(html))
+    }
+
+    @Test
+    fun `only https pictures on YouTube image hosts pass`() {
+        assertNull(parseChannelAvatar("""<meta property="og:image" content="http://yt3.googleusercontent.com/abc=s900">"""))
+        assertNull(parseChannelAvatar("""<meta property="og:image" content="https://evil.example/abc=s900">"""))
+        assertNull(parseChannelAvatar("""<meta property="og:image" content="https://googleusercontent.com.evil.example/a">"""))
+        assertNull(parseChannelAvatar("<html>no picture here</html>"))
+    }
 }

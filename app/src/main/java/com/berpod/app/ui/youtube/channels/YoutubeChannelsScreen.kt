@@ -152,7 +152,7 @@ private fun ChannelGridItem(channel: YoutubeChannelEntity, unreadCount: Int, onC
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        ChannelAvatar(channel.thumbnailUrl, channel.title, 70.dp, unreadCount)
+        ChannelAvatar(channel.thumbnailUrl, channel.title, size = null, unreadCount = unreadCount)
         Text(
             channel.title,
             style = DotType.label.copy(letterSpacing = 0.5.sp),

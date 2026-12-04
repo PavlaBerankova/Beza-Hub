@@ -89,7 +89,7 @@ fun DotSegmented(options: List<String>, selectedIndex: Int, onSelect: (Int) -> U
 /** Tag chip: outlined, or accent-filled with a check when selected. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun DotChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null) {
+fun DotChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null, accentBorder: Boolean = false) {
     val c = DotTheme.colors
     val shape = RoundedCornerShape(10.dp)
     Row(
@@ -97,7 +97,7 @@ fun DotChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Mod
             .minimumInteractiveComponentSize()
             .height(38.dp)
             .clip(shape)
-            .then(if (selected) Modifier.background(c.accent) else Modifier.border(1.dp, c.outline, shape))
+            .then(if (selected) Modifier.background(c.accent) else Modifier.border(if (accentBorder) 1.5.dp else 1.dp, if (accentBorder) c.accent else c.outline, shape))
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .semantics { this.selected = selected; role = Role.Tab }
             .padding(horizontal = 14.dp),
@@ -165,6 +165,26 @@ fun DotPrimaryButton(label: String, icon: DotIconSpec?, onClick: () -> Unit, mod
             Spacer(Modifier.width(10.dp))
         }
         Text(label.upperCs(), style = DotType.button, color = c.onAccent)
+    }
+}
+
+/** Outlined button of the primary button's height with an icon and an uppercase label, as wide as they need. */
+@Composable
+fun DotOutlinedButton(label: String, icon: DotIconSpec, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = DotTheme.colors
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        modifier = modifier
+            .height(54.dp)
+            .clip(shape)
+            .border(1.dp, c.outline, shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        DotIcon(icon, 20.dp)
+        Text(label.upperCs(), style = DotType.button, color = c.text, maxLines = 1)
     }
 }
 
