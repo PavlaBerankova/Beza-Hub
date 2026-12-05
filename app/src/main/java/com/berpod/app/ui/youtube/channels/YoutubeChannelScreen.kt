@@ -44,7 +44,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -58,7 +61,6 @@ import com.berpod.app.R
 import com.berpod.app.data.remote.webUrlOrNull
 import com.berpod.app.ui.articles.czechCount
 import com.berpod.app.ui.articles.relativeTimeLabel
-import com.berpod.app.ui.common.AddToQueueButton
 import com.berpod.app.ui.common.EmptyState
 import com.berpod.app.ui.common.MarkPlayedSwipe
 import com.berpod.app.ui.common.TagPickerSheet
@@ -85,7 +87,8 @@ import com.berpod.app.ui.theme.LocalDotColors
 import com.berpod.app.ui.theme.TabAccent
 import com.berpod.app.ui.youtube.applyVideoView
 import com.berpod.app.ui.youtube.newvideos.CompactVideoRow
-import com.berpod.app.ui.youtube.pickHeaderVideo
+import com.berpod.app.ui.youtube.newvideos.VideoRowStyle
+import com.berpod.app.ui.youtube.video.openInYoutube as openVideoInYoutube
 
 /** One channel's page (tapping a tile in Kanály): a dark header like a podcast's, then its videos. */
 @Composable
@@ -99,7 +102,7 @@ fun YoutubeChannelScreen(
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val c = DotTheme.colors
-    val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
 
     LaunchedEffect(uiState.deleted) { if (uiState.deleted) onBack() }
     val watchedMessage = stringResource(R.string.marked_watched)
@@ -122,7 +125,8 @@ fun YoutubeChannelScreen(
     val visibleVideos = remember(uiState.videos, uiState.sort, uiState.filter) { applyVideoView(uiState.videos, uiState.sort, uiState.filter) }
     val frequency = remember(uiState.videos) { publishingFrequency(uiState.videos.map { it.video.pubDateMillis }) }
     val blockColor = headerBlockColor(TabAccent.YouTube)
-    val openInYoutube: (() -> Unit)? = webUrlOrNull(uiState.channelUrl)?.let { url -> { uriHandler.openUri(url) } }
+    // Opens the channel in the YouTube app (or, without it, wherever the phone opens links).
+    val openInYoutube: (() -> Unit)? = webUrlOrNull(uiState.channelUrl)?.let { url -> { openVideoInYoutube(context, url) } }
 
     // The status bar icons follow the dark header while it is on screen.
     val view = LocalView.current
@@ -135,7 +139,6 @@ fun YoutubeChannelScreen(
         onDispose { controller?.isAppearanceLightStatusBars = darkIcons }
     }
 
-    val headerVideo = pickHeaderVideo(uiState.videos.map { it.video })
 
     Scaffold(contentWindowInsets = WindowInsets(0), containerColor = c.background, snackbarHost = { SnackbarHost(snackbarHostState) }) { paddingValues ->
         Box(Modifier.fillMaxSize().padding(paddingValues)) {
@@ -149,8 +152,6 @@ fun YoutubeChannelScreen(
                             czechCount(uiState.videos.size, "video", "videa", "videí"),
                             frequency?.upperCs()
                         ).joinToString(" · "),
-                        playLabel = headerVideo?.let { stringResource(if (it.isResume) R.string.action_resume else R.string.action_latest_video) },
-                        onPlay = { headerVideo?.let { onVideoClick(it.video.id) } },
                         onOpenQueue = onOpenQueue,
                         onBack = onBack,
                         onCategories = viewModel::onOpenCategories,
@@ -185,9 +186,19 @@ fun YoutubeChannelScreen(
                                     channelTitle = "",
                                     whenLabel = relativeTimeLabel(item.video.pubDateMillis, now),
                                     onClick = { onVideoClick(item.video.id) },
-                                    isNew = item.video.watchedAtMs == null && !item.video.hiddenFromNew && isRecentEpisode(item.video.pubDateMillis, now)
+                                    isNew = item.video.watchedAtMs == null && !item.video.hiddenFromNew && isRecentEpisode(item.video.pubDateMillis, now),
+                                    // Like Fronta: a big thumbnail with the play button, the date and title under it.
+                                    style = VideoRowStyle.FullWidthThumbnail
                                 ) {
-                                    AddToQueueButton(isQueued) { viewModel.onAddToQueue(item.video.id) }
+                                    // The queue toggle, as everywhere: an accent check and outline once queued.
+                                    DotIconButton(
+                                        icon = if (isQueued) DotIcons.QueuedCheck else DotIcons.Queue,
+                                        contentDescription = stringResource(if (isQueued) R.string.action_remove_from_queue else R.string.action_add_to_queue),
+                                        onClick = { viewModel.onToggleQueue(item.video.id) },
+                                        radius = 12.dp,
+                                        iconSize = 22.dp,
+                                        accentBorder = isQueued
+                                    )
                                 }
                             }
                         }
@@ -212,8 +223,9 @@ fun YoutubeChannelScreen(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f).padding(horizontal = 4.dp)
                         )
+                        openInYoutube?.let { DotIconButton(DotIcons.YouTube, stringResource(R.string.action_open_in_youtube), it) }
                         DotIconButton(DotIcons.QueuePlay, stringResource(R.string.action_open_queue), onOpenQueue)
-                        ChannelMoreMenu(viewModel::onOpenCategories, openInYoutube, viewModel::onRequestDelete)
+                        ChannelMoreMenu(viewModel::onOpenCategories, viewModel::onRequestDelete)
                     }
                     HorizontalDivider(color = c.divider)
                 }
@@ -257,8 +269,6 @@ private fun ChannelHeader(
     thumbnailUrl: String?,
     category: String?,
     countLine: String,
-    playLabel: String?,
-    onPlay: () -> Unit,
     onOpenQueue: () -> Unit,
     onBack: () -> Unit,
     onCategories: () -> Unit,
@@ -283,7 +293,7 @@ private fun ChannelHeader(
                 DotIconButton(DotIcons.Back, stringResource(R.string.action_back), onBack)
                 Spacer(Modifier.weight(1f))
                 DotIconButton(DotIcons.Tag, stringResource(R.string.action_manage_categories), onCategories)
-                ChannelMoreMenu(onCategories, onOpenInYoutube, onDelete)
+                ChannelMoreMenu(onCategories, onDelete)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                 ChannelAvatar(thumbnailUrl, title, 130.dp)
@@ -299,7 +309,21 @@ private fun ChannelHeader(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (playLabel != null) DotPrimaryButton(playLabel, DotIcons.PlaySolid, onPlay, modifier = Modifier.weight(1f))
+                if (onOpenInYoutube != null) {
+                    // YouTube's red with white text in both themes. In the dark theme the header itself is that red,
+                    // so the button gets a white outline there to stay apart from it.
+                    val youtubeRed = TabAccent.YouTube.lightAccent
+                    CompositionLocalProvider(LocalDotColors provides c.copy(accent = youtubeRed, onAccent = Color.White)) {
+                        DotPrimaryButton(
+                            stringResource(R.string.nav_youtube),
+                            DotIcons.YouTube,
+                            onOpenInYoutube,
+                            modifier = Modifier
+                                .weight(1f)
+                                .then(if (LocalDarkTheme.current) Modifier.border(1.5.dp, Color.White, RoundedCornerShape(14.dp)) else Modifier)
+                        )
+                    }
+                }
                 DotOutlinedButton(stringResource(R.string.queue), DotIcons.QueuePlay, onOpenQueue)
             }
             Text(
@@ -313,17 +337,14 @@ private fun ChannelHeader(
     }
 }
 
-/** Three dots: categories, open the channel in YouTube, delete it. */
+/** Three dots: categories, delete the channel. (YouTube is the header's own button.) */
 @Composable
-private fun ChannelMoreMenu(onCategories: () -> Unit, onOpenInYoutube: (() -> Unit)?, onDelete: () -> Unit) {
+private fun ChannelMoreMenu(onCategories: () -> Unit, onDelete: () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         DotIconButton(DotIcons.More, stringResource(R.string.action_more), { expanded = true })
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(text = { Text(stringResource(R.string.action_manage_categories)) }, onClick = { expanded = false; onCategories() })
-            if (onOpenInYoutube != null) {
-                DropdownMenuItem(text = { Text(stringResource(R.string.action_open_in_youtube)) }, onClick = { expanded = false; onOpenInYoutube() })
-            }
             DropdownMenuItem(text = { Text(stringResource(R.string.delete_channel_title)) }, onClick = { expanded = false; onDelete() })
         }
     }

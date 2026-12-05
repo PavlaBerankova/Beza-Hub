@@ -17,6 +17,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.berpod.app.ui.youtube.video.openInYoutube
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -37,7 +44,7 @@ import com.berpod.app.ui.theme.DotType
 enum class VideoRowStyle {
     /** Text only: "CHANNEL · WHEN", title (up to 3 lines), queue button. */
     TextOnly,
-    /** Full-width 16:9 thumbnail, then the text with the queue button beside it. */
+    /** Full-width 16:9 thumbnail with a play button (opens YouTube), then the text with the queue button beside it. */
     FullWidthThumbnail
 }
 
@@ -64,6 +71,7 @@ fun CompactVideoRow(
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val c = DotTheme.colors
+    val context = LocalContext.current
     Column {
         when (style) {
             VideoRowStyle.TextOnly -> Row(
@@ -94,6 +102,20 @@ fun CompactVideoRow(
                     DotIcon(DotIcons.YouTube, 32.dp, monochrome = c.textMuted, modifier = Modifier.align(Alignment.Center))
                     if (video.thumbnailUrl != null) {
                         AsyncImage(model = video.thumbnailUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+                    }
+                    // The same play button as in Fronta and on the video's page: opens the video in the YouTube app.
+                    val openLabel = stringResource(R.string.action_open_in_youtube)
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .size(56.dp)
+                            .clip(CircleShape)
+                            .background(c.accent.copy(alpha = 0.92f))
+                            .clickable(role = Role.Button, onClickLabel = openLabel) { openInYoutube(context, video.videoUrl) }
+                            .semantics { contentDescription = openLabel },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        DotIcon(DotIcons.PlaySolid, 22.dp, monochrome = c.onAccent)
                     }
                 }
                 Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
