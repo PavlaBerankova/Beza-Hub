@@ -21,6 +21,7 @@ import com.berpod.app.data.local.MIGRATION_15_16
 import com.berpod.app.data.local.MIGRATION_16_17
 import com.berpod.app.data.remote.ArticleFeedLoader
 import com.berpod.app.data.remote.FeedParser
+import com.berpod.app.data.remote.PodcastDirectoryLinks
 import com.berpod.app.data.remote.appHttpClient
 import com.berpod.app.data.remote.YoutubeChannelLoader
 import com.berpod.app.data.local.EpisodeDownloadDao
@@ -29,6 +30,10 @@ import com.berpod.app.data.repository.DownloadRepository
 import com.berpod.app.data.repository.DownloadSettings
 import com.berpod.app.download.EpisodeDownloader
 import java.io.File
+import com.berpod.app.ui.podcastimport.PodcastImportController
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import com.berpod.app.data.repository.EpisodeRepository
 import com.berpod.app.data.repository.PlaybackRepository
 import com.berpod.app.data.repository.PodcastRepository
@@ -57,6 +62,8 @@ interface AppContainer {
     val downloadRepository: DownloadRepository
     val downloadDao: EpisodeDownloadDao
     val episodeDownloader: EpisodeDownloader
+    /** Moving podcasts over from another app (OPML); lives as long as the app so an import survives leaving the screen. */
+    val podcastImport: PodcastImportController
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -72,7 +79,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
     private val feedParser: FeedParser by lazy { FeedParser() }
 
     override val podcastRepository: PodcastRepository by lazy {
-        PodcastRepository(database.podcastFeedDao(), feedParser)
+        PodcastRepository(database.podcastFeedDao(), feedParser, PodcastDirectoryLinks())
     }
 
     override val episodeRepository: EpisodeRepository by lazy {
@@ -129,6 +136,10 @@ class DefaultAppContainer(context: Context) : AppContainer {
 
     override val themeSettings: ThemeSettings by lazy {
         ThemeSettings(appContext.getSharedPreferences("settings", Context.MODE_PRIVATE))
+    }
+
+    override val podcastImport: PodcastImportController by lazy {
+        PodcastImportController(CoroutineScope(SupervisorJob() + Dispatchers.Default), podcastRepository, episodeRepository)
     }
 
     override val videoQueueFilterRepository: QueueFilterRepository by lazy {

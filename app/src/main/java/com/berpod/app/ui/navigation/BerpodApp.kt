@@ -73,6 +73,8 @@ import com.berpod.app.ui.podcasts.PodcastsHubScreen
 import com.berpod.app.ui.podcasts.PodcastsSection
 import com.berpod.app.ui.queue.QueueViewModel
 import com.berpod.app.ui.settings.SettingsScreen
+import com.berpod.app.ui.podcastimport.PodcastImportSheet
+import com.berpod.app.ui.podcastimport.rememberImportFilePicker
 import com.berpod.app.ui.youtube.YoutubeHubScreen
 import com.berpod.app.ui.youtube.YoutubeSection
 import com.berpod.app.ui.youtube.channels.YoutubeChannelScreen
@@ -258,7 +260,7 @@ fun BerpodApp(container: AppContainer) {
                         onSectionChange = { youtubeSection = it }
                     )
                 }
-                composable(Screen.Settings.route) { SettingsScreen(container.downloadSettings, container.downloadRepository) }
+                composable(Screen.Settings.route) { SettingsScreen(container.downloadSettings, container.downloadRepository, container.podcastImport) }
                 composable(Screen.Articles.route) {
                     ArticlesScreen(
                         viewModelFactory = ArticlesViewModel.factory(container.articleRepository),
@@ -391,5 +393,14 @@ fun BerpodApp(container: AppContainer) {
             }
         }
       }
+    }
+
+    // The import of podcasts from another app: opened from Nastavení or by sharing an OPML file to the app.
+    val importState by container.podcastImport.state.collectAsState()
+    importState?.takeIf { it.visible }?.let { state ->
+        val pickFile = rememberImportFilePicker(container.podcastImport)
+        TabAccentTheme(TabAccent.Podcasts) {
+            PodcastImportSheet(state, container.podcastImport, onChooseOtherFile = pickFile)
+        }
     }
 }

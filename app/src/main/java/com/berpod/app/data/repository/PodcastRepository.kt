@@ -2,14 +2,18 @@ package com.berpod.app.data.repository
 
 import com.berpod.app.data.local.PodcastFeedDao
 import com.berpod.app.data.local.PodcastFeedEntity
+import com.berpod.app.data.opml.OpmlFeed
 import com.berpod.app.data.remote.FeedFetcher
+import com.berpod.app.data.remote.PodcastDirectoryLinks
 import com.berpod.app.data.remote.ParsedFeedMeta
 import com.berpod.app.data.remote.normalizeSourceUrl
 import kotlinx.coroutines.flow.Flow
 
 class PodcastRepository(
     private val dao: PodcastFeedDao,
-    private val feedFetcher: FeedFetcher
+    private val feedFetcher: FeedFetcher,
+    /** Apple Podcasts / Spotify links → the RSS feed behind them; null skips that step (tests). */
+    private val directoryLinks: PodcastDirectoryLinks? = null
 ) {
 
     fun observeFeeds(): Flow<List<PodcastFeedEntity>> = dao.observeAll()
@@ -18,11 +22,21 @@ class PodcastRepository(
 
     suspend fun getFeedById(feedId: Long): PodcastFeedEntity? = dao.getById(feedId)
 
-    /** Finds the podcast behind an address the user typed (a feed or a web page), without saving it. */
+    /**
+     * Finds the podcast behind an address the user typed (a feed, a web page or an Apple Podcasts link),
+     * without saving it.
+     */
     suspend fun resolve(rawUrl: String): Result<ParsedFeedMeta> = runCatching {
         val url = requireNotNull(normalizeSourceUrl(rawUrl)) { "Zadejte adresu webu nebo RSS" }
-        feedFetcher.fetchAndParse(url)
+        feedFetcher.fetchAndParse(directoryLinks?.toFeedUrl(url) ?: url)
     }
+
+    /** Whether a podcast with this exact feed address is already added. */
+    suspend fun isAdded(rssUrl: String): Boolean = dao.existsByUrl(rssUrl)
+
+    /** Every podcast as an OPML entry, alphabetically, for the export. */
+    suspend fun exportEntries(): List<OpmlFeed> =
+        dao.getAll().sortedBy { it.title.lowercase() }.map { OpmlFeed(it.rssUrl, it.title) }
 
     suspend fun addFeed(meta: ParsedFeedMeta): Result<Long> = runCatching {
         require(!dao.existsByUrl(meta.feedUrl)) { "Tento podcast už je přidaný" }
@@ -51,7 +65,6 @@ class PodcastRepository(
         dao.updateRssUrl(feedId, meta.feedUrl)
     }
 
-    /** Resolves and adds in one step. */
     /** Saves the podcast's custom link; a null [url] removes it (and its title). */
     suspend fun setLink(feedId: Long, title: String?, url: String?) {
         if (url == null) dao.updateLink(feedId, null, null) else dao.updateLink(feedId, title, url)
@@ -65,5 +78,6 @@ class PodcastRepository(
         dao.getById(feedId)?.let { dao.delete(it) }
     }
 
+    /** Resolves and adds in one step. */
     suspend fun addFeed(rawUrl: String): Result<Long> = resolve(rawUrl).mapCatching { addFeed(it).getOrThrow() }
 }

@@ -2,6 +2,8 @@
 
 **Podcasty, videa a články** na jednom místě. Android aplikace, kterou jsem si postavila pro sebe a svoje potřeby - abych už nemusela přecházet mezi třemi různými aplikacemi.
 
+**[⬇ Stáhnout nejnovější verzi (APK)](https://github.com/PavlaBerankova/Beza-Hub/releases/latest)**: návod je v části [Instalace](#instalace).
+
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)
@@ -18,7 +20,8 @@ Design a logika jsou ale plně moje. Vzhled, rozložení obrazovek, barvy, chov�
 ## Co aplikace umí
 
 ### Podcasty
-- **Odběry**: přidání podcastu adresou RSS nebo webu, mřížka obálek, **odznak s počtem nových epizod** na každé obálce, řazení *nově přidané / od A do Z* a filtr **Nové**, který ukáže jen podcasty s novými epizodami.
+- **Přechod z jiné aplikace**: import podcastů ze souboru **OPML** (exportují ho Pocket Casts, Podcast Addict, AntennaPod, Overcast, Castro a další). Soubor jde vybrat v Nastavení, nebo ho z původní aplikace rovnou sdílet do BEZA Hub. Před importem je vidět seznam s možností vybrat jen některé podcasty, ty, které už v aplikaci jsou, se přeskočí, a u těch, které se nepodařilo načíst, je důvod a tlačítko *Zkusit znovu*. Export do OPML funguje i opačně, jako záloha.
+- **Odběry**: přidání podcastu adresou RSS, webu nebo **odkazem z Apple Podcasts**, mřížka obálek, **odznak s počtem nových epizod** na každé obálce, řazení *nově přidané / od A do Z* a filtr **Nové**, který ukáže jen podcasty s novými epizodami.
 - **Placené předplatné**: podcast jde označit jako placený, v mřížce pak má rámeček; k podcastu jde přidat **vlastní odkaz**, třeba na správu předplatného.
 - **Štítky**: podcasty se dají třídit do vlastních kategorií a podle nich filtrovat.
 - **Fronta**: přetahováním řazená fronta k poslechu, přepínání nejnovější/nejstarší, filtr podle štítku.
@@ -99,7 +102,42 @@ Logika (řazení, filtry, výpočty počtů, pravidla stahování…) je vytaže
 
 Větší funkce vznikaly postupně: nejdřív nápad a upřesňující otázky, pak návrh, plán a teprve potom kód. Návrhy a plány z prvních fází jsou uložené ve složce [`docs/superpowers`](docs/superpowers), takže je vidět, jak se aplikace postupně skládala (redesign, štítky, přetahování fronty, ovládání přehrávače…).
 
-## Spuštění
+## Instalace
+
+Aplikace není na Google Play, instaluje se ze souboru APK:
+
+1. Na telefonu s Androidem 8.0 nebo novějším otevřete [poslední verzi](https://github.com/PavlaBerankova/Beza-Hub/releases/latest) a v části *Assets* stáhněte `beza-hub-X.Y.Z.apk`.
+2. Otevřete stažený soubor. Android se zeptá, jestli smí prohlížeč (nebo aplikace Soubory) instalovat aplikace z neznámých zdrojů – povolte to.
+3. Potvrďte instalaci. Google Play Protect může upozornit, že aplikaci nezná; zvolte *Přesto nainstalovat*.
+
+**Aktualizace:** stáhněte novější APK a nainstalujte ho stejně; podcasty, fronta i nastavení zůstanou. Aplikace se zatím neaktualizuje sama.
+
+**Přechod z jiné aplikace:** v původní aplikaci vyexportujte podcasty do OPML a v BEZA Hub je naimportujte v *Nastavení → Přechod z jiné aplikace*. Apple Podcasts ani Spotify export nenabízejí: podcast z Apple Podcasts přidáte vložením jeho odkazu přes **+**, pořady ze Spotify jen tehdy, když mají RSS i jinde.
+
+U každé verze je i soubor `.sha256`, kterým jde ověřit, že se APK při stahování nepoškodilo.
+
+## Vydání nové verze
+
+APK sestavuje a vydává GitHub Actions ([`release.yml`](.github/workflows/release.yml)), když do repozitáře přijde tag s verzí:
+
+```bash
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+Workflow spustí testy, sestaví podepsané APK `beza-hub-0.2.0.apk` a založí release s návodem k instalaci. Číslo verze se bere z tagu a musí s každou verzí růst (Android jinak aktualizaci odmítne).
+
+**Podpisový klíč**: všechny verze musí být podepsané stejným klíčem, jinak je telefon nepřijme jako aktualizaci. Klíč (`beza-hub-release.jks`) a jeho hesla (`keystore.properties`) jsou mimo repozitář; pro GitHub Actions jsou uložené jako tajemství repozitáře `BEZA_KEYSTORE_BASE64` (soubor .jks zakódovaný do base64), `BEZA_KEYSTORE_PASSWORD`, `BEZA_KEY_ALIAS` a `BEZA_KEY_PASSWORD`. Ztráta klíče znamená, že už nepůjde vydat aktualizaci, kterou si lidé nainstalují přes stávající verzi.
+
+Vývojová verze (`installDebug`) a vydaná verze mají stejné ID aplikace, ale jiný podpis, takže na jednom telefonu může být jen jedna z nich: telefon s vývojovou verzí se dál aktualizuje přes kabel, vydané APK je pro ostatní.
+
+Podepsané APK jde sestavit i lokálně, když je v kořeni projektu `keystore.properties`:
+
+```bash
+./gradlew :app:assembleRelease -PappVersion=0.2.0
+```
+
+## Vývoj
 
 Potřebujete Android Studio (nebo JDK 17 a Android SDK).
 
@@ -118,7 +156,7 @@ Aplikace nepotřebuje žádné API klíče ani účty.
 
 ## Stav projektu
 
-Osobní projekt, který používám denně a postupně vylepšuji. Není na Google Play a nemá synchronizaci mezi zařízeními ani zálohu dat.
+Osobní projekt, který používám denně a postupně vylepšuji. Není na Google Play (APK je v [Releases](https://github.com/PavlaBerankova/Beza-Hub/releases)) a nemá synchronizaci mezi zařízeními; seznam podcastů jde zálohovat exportem do OPML.
 
 ## Licence
 

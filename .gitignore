@@ -16,3 +16,6 @@ captures/
 *.aab
 *.jks
 *.keystore
+
+# Release signing passwords (see README, "Vydání nové verze")
+keystore.properties

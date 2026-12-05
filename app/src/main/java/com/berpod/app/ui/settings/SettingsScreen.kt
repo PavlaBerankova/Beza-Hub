@@ -38,10 +38,18 @@ import com.berpod.app.ui.dot.SectionSeparator
 import com.berpod.app.ui.theme.DotTheme
 import com.berpod.app.ui.theme.DotType
 import com.berpod.app.ui.theme.LocalThemeController
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.berpod.app.ui.podcastimport.ImportPhase
+import com.berpod.app.ui.podcastimport.PodcastImportController
+import com.berpod.app.ui.podcastimport.rememberImportFilePicker
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** The Nastavení tab: appearance now, more later; each group has its own separator. */
 @Composable
-fun SettingsScreen(downloadSettings: DownloadSettings, downloadRepository: DownloadRepository) {
+fun SettingsScreen(downloadSettings: DownloadSettings, downloadRepository: DownloadRepository, podcastImport: PodcastImportController) {
     val c = DotTheme.colors
     val scope = rememberCoroutineScope()
     Column(
@@ -107,6 +115,10 @@ fun SettingsScreen(downloadSettings: DownloadSettings, downloadRepository: Downl
             }
         }
 
+        SettingsGroup(stringResource(R.string.settings_transfer)) {
+            TransferSettings(podcastImport)
+        }
+
         SettingsGroup(stringResource(R.string.settings_about)) {
             val context = LocalContext.current
             val version = remember {
@@ -119,6 +131,76 @@ fun SettingsScreen(downloadSettings: DownloadSettings, downloadRepository: Downl
             if (version.isNotEmpty()) {
                 SettingsValueRow(stringResource(R.string.settings_version), version)
             }
+        }
+    }
+}
+
+/** Import from another app's OPML export, export of the user's own podcasts, and how to get the file. */
+@Composable
+private fun TransferSettings(podcastImport: PodcastImportController) {
+    val c = DotTheme.colors
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val importState by podcastImport.state.collectAsState()
+    val pickFile = rememberImportFilePicker(podcastImport)
+    val exportDone = stringResource(R.string.settings_export_done)
+    val exportFailed = stringResource(R.string.settings_export_failed)
+    val exportEmpty = stringResource(R.string.settings_export_empty)
+    val createFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/x-opml")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val message = runCatching {
+                val opml = podcastImport.exportOpml()
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(uri)?.use { it.write(opml.toByteArray(Charsets.UTF_8)) }
+                        ?: error("no stream")
+                }
+                exportDone.format(opml.split("<outline ").size - 1)
+            }.getOrElse { exportFailed }
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // An import the user hid while it ran (or that finished meanwhile) can be shown again from here.
+    val hidden = importState?.takeIf { !it.visible }
+    val importHint = when {
+        hidden == null -> stringResource(R.string.settings_import_hint)
+        hidden.phase == ImportPhase.Running -> stringResource(R.string.settings_import_running, hidden.runDone, hidden.runTotal)
+        else -> stringResource(R.string.settings_import_done)
+    }
+    SettingsActionRow(
+        title = stringResource(R.string.settings_import),
+        hint = importHint,
+        onClick = { if (hidden != null) podcastImport.show() else pickFile() }
+    )
+    SettingsActionRow(
+        title = stringResource(R.string.settings_export),
+        hint = stringResource(R.string.settings_export_hint),
+        onClick = {
+            scope.launch {
+                if (podcastImport.exportOpml().contains("<outline ")) createFile.launch("beza-hub-podcasty.opml")
+                else Toast.makeText(context, exportEmpty, Toast.LENGTH_SHORT).show()
+            }
+        }
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.settings_transfer_help_title), style = DotType.rowTitle.copy(fontWeight = FontWeight.W700), color = c.text)
+        Text(stringResource(R.string.settings_transfer_help), style = DotType.body.copy(fontSize = 13.sp), color = c.textMuted)
+    }
+}
+
+/** A row that does something when tapped: a title with a hint under it and an arrow. */
+@Composable
+private fun SettingsActionRow(title: String, hint: String, onClick: () -> Unit) {
+    val c = DotTheme.colors
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = DotType.rowTitle.copy(fontWeight = FontWeight.W700), color = c.accent)
+            Text(hint, style = DotType.body.copy(fontSize = 13.sp), color = c.textMuted)
         }
     }
 }

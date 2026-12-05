@@ -100,6 +100,16 @@ class EpisodeRepository(
             .forEach { ep -> episodeDao.updateNumberAndSize(feed.id, ep.guid, ep.episodeNumber, ep.fileSizeBytes) }
     }
 
+    /**
+     * Stores the episodes of a feed that was just fetched to add it (the import), so it isn't downloaded twice.
+     * No validators are kept: the next refresh downloads the feed in full once.
+     */
+    suspend fun storeFetchedEpisodes(feedId: Long, meta: ParsedFeedMeta): Result<Unit> = runCatching {
+        val feed = podcastFeedDao.getById(feedId) ?: error("Feed nenalezen")
+        storeEpisodes(feed, meta)
+        podcastFeedDao.markFetched(feed.id, System.currentTimeMillis(), null, null)
+    }
+
     suspend fun syncEpisodesForFeedId(feedId: Long): Result<Unit> = runCatching {
         val feed = podcastFeedDao.getById(feedId) ?: error("Feed nenalezen")
         syncEpisodesForFeed(feed).getOrThrow()
