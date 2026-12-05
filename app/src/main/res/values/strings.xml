@@ -301,6 +301,7 @@
     <string name="action_open_queue">Přejít do fronty</string>
     <string name="in_browser_button">V prohlížeči</string>
     <string name="action_open_in_youtube">Otevřít v aplikaci YouTube</string>
+    <string name="browser_short">Prohlížeč</string>
     <string name="choose_browser">Otevřít v prohlížeči</string>
     <string name="status_not_watched">Nezhlédnuto</string>
     <string name="watched_undo_hint">Klepnutím vrátíte zpět</string>

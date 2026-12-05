@@ -132,9 +132,9 @@ fun BerpodApp(container: AppContainer) {
       CompositionLocalProvider(LocalVideoFullscreen provides videoFullscreen) {
         Scaffold(
             containerColor = DotTheme.colors.background,
-            // A podcast's and an episode's page tint their header up behind the status bar, so they pad for it themselves.
+            // A podcast's, an episode's, a channel's and a video's page tint their header up behind the status bar, so they pad for it themselves.
             contentWindowInsets = if (fullscreen) WindowInsets(0) else when (currentRoute) {
-                Screen.PodcastEpisodes.route, Screen.EpisodeDetail.route, Screen.YoutubeChannel.route -> ScaffoldDefaults.contentWindowInsets.exclude(WindowInsets.statusBars)
+                Screen.PodcastEpisodes.route, Screen.EpisodeDetail.route, Screen.YoutubeChannel.route, Screen.YoutubeVideo.route -> ScaffoldDefaults.contentWindowInsets.exclude(WindowInsets.statusBars)
                 else -> ScaffoldDefaults.contentWindowInsets
             },
             bottomBar = {

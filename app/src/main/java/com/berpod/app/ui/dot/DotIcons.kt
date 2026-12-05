@@ -102,6 +102,22 @@ object DotIcons {
     val Edit = material("M200-200h57l391-391-57-57-391 391v57Zm-40 80q-17 0-28.5-11.5T120-160v-97q0-16 6-30.5t17-25.5l505-504q12-11 26.5-17t30.5-6q16 0 31 6t26 18l55 56q12 11 17.5 26t5.5 30q0 16-5.5 30.5T817-647L313-143q-11 11-25.5 17t-30.5 6h-97Zm600-584-56-56 56 56Zm-141 85-28-29 57 57-29-28Z")
     val Drag = material("M360-160q-33 0-56.5-23.5T280-240q0-33 23.5-56.5T360-320q33 0 56.5 23.5T440-240q0 33-23.5 56.5T360-160Zm240 0q-33 0-56.5-23.5T520-240q0-33 23.5-56.5T600-320q33 0 56.5 23.5T680-240q0 33-23.5 56.5T600-160ZM360-400q-33 0-56.5-23.5T280-480q0-33 23.5-56.5T360-560q33 0 56.5 23.5T440-480q0 33-23.5 56.5T360-400Zm240 0q-33 0-56.5-23.5T520-480q0-33 23.5-56.5T600-560q33 0 56.5 23.5T680-480q0 33-23.5 56.5T600-400ZM360-640q-33 0-56.5-23.5T280-720q0-33 23.5-56.5T360-800q33 0 56.5 23.5T440-720q0 33-23.5 56.5T360-640Zm240 0q-33 0-56.5-23.5T520-720q0-33 23.5-56.5T600-800q33 0 56.5 23.5T680-720q0 33-23.5 56.5T600-640Z")
     val Check = material("m382-354 339-339q12-12 28-12t28 12q12 12 12 28.5T777-636L410-268q-12 12-28 12t-28-12L182-440q-12-12-11.5-28.5T183-497q12-12 28.5-12t28.5 12l142 143Z", IconRole.OnAccent)
+    /** An eye with a check mark at its lower right: "already watched" (24 grid, outline like [Watching]); the check is accent. */
+    val WatchedCheck = DotIconSpec(24f, 24f, listOf(
+        IconPart("M21 11.5C19.4 8.6 16.2 5 11.5 5 5.6 5 2 12 2 12s3.6 7 9.5 7", IconRole.Primary, stroke = 2f),
+        IconPart(circle(11.5f, 12f, 3f), IconRole.Primary, stroke = 2f),
+        IconPart("M15 18l2.5 2.5L22 16", IconRole.Accent, stroke = 2.2f)
+    ))
+    /** A globe: "open on the web / in a browser" (24 grid, outline). */
+    val Globe = DotIconSpec(24f, 24f, listOf(
+        IconPart(circle(12f, 12f, 9f), IconRole.Primary, stroke = 2f),
+        IconPart("M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z", IconRole.Primary, stroke = 2f)
+    ))
+    /** A list with a check mark: "in the queue" (24 grid, like [Queued]); the check is accent. */
+    val QueuedCheck = DotIconSpec(24f, 24f, listOf(
+        IconPart("M4 6h14M4 11h14M4 16h7", IconRole.Primary, stroke = 2f),
+        IconPart("M14 17l2.5 2.5L21.5 14", IconRole.Accent, stroke = 2.2f)
+    ))
     val Watching = material("M480-320q75 0 127.5-52.5T660-500q0-75-52.5-127.5T480-680q-75 0-127.5 52.5T300-500q0 75 52.5 127.5T480-320Zm0-72q-45 0-76.5-31.5T372-500q0-45 31.5-76.5T480-608q45 0 76.5 31.5T588-500q0 45-31.5 76.5T480-392Zm0 192q-134 0-244.5-72T61-462q-5-9-7.5-18.5T51-500q0-10 2.5-19.5T61-538q64-118 174.5-190T480-800q134 0 244.5 72T899-538q5 9 7.5 18.5T909-500q0 10-2.5 19.5T899-462q-64 118-174.5 190T480-200Zm0-300Zm0 220q113 0 207.5-59.5T832-500q-50-101-144.5-160.5T480-720q-113 0-207.5 59.5T128-500q50 101 144.5 160.5T480-280Z")
     val More = material("M480-160q-33 0-56.5-23.5T400-240q0-33 23.5-56.5T480-320q33 0 56.5 23.5T560-240q0 33-23.5 56.5T480-160Zm0-240q-33 0-56.5-23.5T400-480q0-33 23.5-56.5T480-560q33 0 56.5 23.5T560-480q0 33-23.5 56.5T480-400Zm0-240q-33 0-56.5-23.5T400-720q0-33 23.5-56.5T480-800q33 0 56.5 23.5T560-720q0 33-23.5 56.5T480-640Z")
     /** Three dots side by side: the menu of an episode row (the vertical [More] belongs to the screens' top bars). */

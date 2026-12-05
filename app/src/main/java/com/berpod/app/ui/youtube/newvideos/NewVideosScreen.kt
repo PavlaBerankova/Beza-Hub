@@ -31,9 +31,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.berpod.app.R
-import com.berpod.app.ui.youtube.VideoCard
+import com.berpod.app.ui.youtube.VideoTileAction
+import com.berpod.app.ui.youtube.VideoTileRow
 import com.berpod.app.ui.articles.relativeTimeLabel
-import com.berpod.app.ui.common.AddToQueueButton
 import com.berpod.app.ui.common.EmptyState
 import com.berpod.app.ui.common.MarkPlayedSwipe
 import com.berpod.app.ui.common.TagChipRow
@@ -102,14 +102,29 @@ fun NewVideosScreen(viewModelFactory: ViewModelProvider.Factory, onVideoClick: (
                         items(uiState.videos, key = { it.video.id }) { item ->
                             val isQueued = item.video.id in uiState.queuedVideoIds
                             MarkPlayedSwipe(onToggle = { viewModel.onMarkWatched(item.video.id) }) {
-                                VideoCard(
+                                VideoTileRow(
                                     video = item.video,
                                     channelTitle = item.channelTitle,
                                     whenLabel = relativeTimeLabel(item.video.pubDateMillis, now),
-                                    onClick = { onVideoClick(item.video.id) }
-                                ) {
-                                    AddToQueueButton(isQueued) { viewModel.onAddToQueue(item.video.id) }
-                                }
+                                    onOpenDetail = { onVideoClick(item.video.id) },
+                                    actions = listOf(
+                                        VideoTileAction(
+                                            icon = if (item.video.watchedAtMs != null) DotIcons.WatchedCheck else DotIcons.Watching,
+                                            description = stringResource(
+                                                if (item.video.watchedAtMs != null) R.string.status_watched else R.string.action_mark_watched
+                                            ),
+                                            isDone = item.video.watchedAtMs != null,
+                                            onClick = { viewModel.onMarkWatched(item.video.id) }
+                                        ),
+                                        VideoTileAction(
+                                            icon = if (isQueued) DotIcons.QueuedCheck else DotIcons.Queue,
+                                            description = stringResource(if (isQueued) R.string.action_remove_from_queue else R.string.action_add_to_queue),
+                                            isDone = isQueued,
+                                            togglesOff = true,
+                                            onClick = { viewModel.onToggleQueue(item.video.id) }
+                                        )
+                                    )
+                                )
                             }
                         }
                     }

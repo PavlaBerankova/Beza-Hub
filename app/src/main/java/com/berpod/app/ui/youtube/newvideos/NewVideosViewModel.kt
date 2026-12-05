@@ -127,6 +127,15 @@ class NewVideosViewModel(
         }
     }
 
+    /** The queue button: adds the video to the queue, or takes it out when it is already there. */
+    fun onToggleQueue(videoId: Long) {
+        if (videoId !in _uiState.value.queuedVideoIds) return onAddToQueue(videoId)
+        viewModelScope.launch {
+            videoQueueRepository.removeVideo(videoId)
+            _uiState.update { it.copy(snackbarMessage = "Odebráno z fronty") }
+        }
+    }
+
     fun onSnackbarMessageShown() {
         _uiState.update { it.copy(snackbarMessage = null) }
     }

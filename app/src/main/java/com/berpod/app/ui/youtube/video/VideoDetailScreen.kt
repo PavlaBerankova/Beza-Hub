@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -66,7 +67,6 @@ import com.berpod.app.data.local.YoutubeVideoEntity
 import coil3.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.foundation.layout.heightIn
 import com.berpod.app.data.local.VideoWithChannel
 import com.berpod.app.ui.common.formatDuration
 import com.berpod.app.ui.common.formatPlaybackTime
@@ -80,8 +80,14 @@ import com.berpod.app.ui.dot.SectionSeparator
 import com.berpod.app.ui.dot.formatDotDate
 import com.berpod.app.ui.dot.upperCs
 import com.berpod.app.ui.theme.DotTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import com.berpod.app.ui.podcastlist.colorsOnBlock
+import com.berpod.app.ui.podcastlist.headerBlockColor
+import com.berpod.app.ui.podcastlist.isLightTint
+import com.berpod.app.ui.theme.LocalDarkTheme
+import com.berpod.app.ui.theme.LocalDotColors
+import com.berpod.app.ui.theme.TabAccent
 import com.berpod.app.ui.theme.DotType
-import com.berpod.app.ui.youtube.channels.ChannelAvatar
 import com.berpod.app.ui.youtube.newvideos.CompactVideoRow
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
@@ -141,24 +147,21 @@ fun VideoDetailScreen(viewModelFactory: ViewModelProvider.Factory, onBack: () ->
     ) { paddingValues ->
         Column(
             modifier = Modifier.fillMaxSize().padding(paddingValues)
-                .then(if (isFullscreen) Modifier else Modifier.statusBarsPadding())
                 .then(if (isFullscreen) Modifier else Modifier.verticalScroll(rememberScrollState()))
         ) {
             if (!isFullscreen) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    DotIconButton(DotIcons.Back, stringResource(R.string.action_back), onBack)
-                    Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                        DotIcon(DotIcons.Watching, 16.dp, monochrome = c.accent)
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            stringResource(R.string.video_label).upperCs(),
-                            style = DotType.chip.copy(fontWeight = FontWeight.W700, letterSpacing = 2.5.sp),
-                            color = c.text,
-                            maxLines = 1
-                        )
+                // Like the podcast and episode pages: a dark block behind the status bar holds the top bar, the
+                // thumbnail, the channel, the title and the buttons; the rest sits below it.
+                OnHeaderBlock {
+                    val hc = DotTheme.colors
+                    Row(
+                        Modifier.fillMaxWidth().background(hc.background).statusBarsPadding().padding(horizontal = 20.dp, vertical = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        DotIconButton(DotIcons.Back, stringResource(R.string.action_back), onBack)
+                        Spacer(Modifier.weight(1f))
+                        VideoShareButton(uiState.item?.video)
                     }
-                    // Rendered per the design; no menu is defined for it yet.
-                    DotIconButton(DotIcons.More, stringResource(R.string.action_more), onClick = {})
                 }
             }
             val item = uiState.item
@@ -268,56 +271,43 @@ private fun VideoContent(
         VideoPreview(video, onOpen = { openInYoutube(context, video.videoUrl) })
     }
 
-    Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            ChannelAvatar(item.channelThumbnailUrl, item.channelTitle, 48.dp)
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    item.channelTitle.upperCs(),
-                    style = DotType.chip.copy(fontWeight = FontWeight.W700, letterSpacing = 1.5.sp),
-                    color = c.accent,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                formatDotDate(video.pubDateMillis)?.let { Text(it, style = DotType.label, color = c.textMuted) }
-            }
-        }
-
+    OnHeaderBlock {
+    @Suppress("NAME_SHADOWING") val c = DotTheme.colors
+    Column(
+        modifier = Modifier.fillMaxWidth().background(c.background).padding(horizontal = 20.dp).padding(top = 16.dp, bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        // Just the release date and the title under the thumbnail (no channel picture here).
+        formatDotDate(video.pubDateMillis)?.let { Text(it, style = DotType.label, color = c.textMuted) }
         Text(
             video.title,
             style = DotType.title.copy(fontSize = 22.sp, lineHeight = 29.sp),
             color = c.text,
             modifier = Modifier.semantics { heading() }
         )
+    }
+    }
 
+    Column(modifier = Modifier.padding(horizontal = 20.dp).padding(top = 20.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            VideoActionButton(
-                icon = if (uiState.isQueued) DotIcons.Queued else DotIcons.Queue,
+            SquareIconButton(
+                icon = if (uiState.isQueued) DotIcons.QueuedCheck else DotIcons.Queue,
+                description = stringResource(if (uiState.isQueued) R.string.action_remove_from_queue else R.string.action_add_to_queue),
                 label = stringResource(if (uiState.isQueued) R.string.in_queue else R.string.to_queue),
-                active = uiState.isQueued,
-                onClick = viewModel::onToggleQueue,
                 modifier = Modifier.weight(1f),
-                description = stringResource(if (uiState.isQueued) R.string.action_remove_from_queue else R.string.action_add_to_queue)
+                outlinedAccent = uiState.isQueued,
+                onClick = viewModel::onToggleQueue
             )
-            VideoActionButton(
-                icon = DotIcons.YouTube,
-                label = stringResource(R.string.in_youtube_button),
-                active = false,
-                onClick = { openInYoutube(context, video.videoUrl) },
-                modifier = Modifier.weight(1f),
-                description = stringResource(R.string.action_open_in_youtube)
-            )
-            VideoActionButton(
-                icon = DotIcons.OpenExternal,
-                label = stringResource(R.string.in_browser_button),
-                active = false,
-                onClick = { openInBrowser(context, video.videoUrl, chooserTitle) },
-                modifier = Modifier.weight(1f),
-                description = stringResource(R.string.action_open_in_browser)
-            )
+            WatchedSquare(isWatched = uiState.isWatched, modifier = Modifier.weight(1f), onClick = viewModel::onToggleWatched)
+            SquareIconButton(
+                icon = DotIcons.Globe,
+                description = stringResource(R.string.action_open_in_browser),
+                label = stringResource(R.string.browser_short),
+                modifier = Modifier.weight(1f)
+            ) {
+                openInBrowser(context, video.videoUrl, chooserTitle)
+            }
         }
-
-        WatchedButton(isWatched = uiState.isWatched, onClick = viewModel::onToggleWatched)
 
         val description = remember(video.description) { htmlText(video.description, c.accent) }
         if (description != null) {
@@ -346,33 +336,33 @@ private fun VideoContent(
     }
 }
 
+/** The share button in the top bar: the video's title and YouTube link through the system's share sheet. */
 @Composable
-private fun VideoActionButton(
-    icon: DotIconSpec,
-    label: String,
-    active: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    description: String = label
-) {
-    val c = DotTheme.colors
-    val shape = RoundedCornerShape(12.dp)
-    Row(
-        modifier = modifier
-            .height(48.dp)
-            .clip(shape)
-            .border(if (active) 1.5.dp else 1.dp, if (active) c.accent else c.outline, shape)
-            .clickable(role = Role.Button, onClickLabel = description, onClick = onClick),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        DotIcon(icon, 20.dp)
-        Spacer(Modifier.width(6.dp))
-        Text(label.upperCs(), style = DotType.label.copy(fontWeight = FontWeight.W700, letterSpacing = 1.sp), color = c.text, maxLines = 1)
-    }
+private fun VideoShareButton(video: YoutubeVideoEntity?) {
+    val context = LocalContext.current
+    val shareTitle = stringResource(R.string.action_share)
+    DotIconButton(DotIcons.Share, shareTitle, onClick = { if (video != null) shareVideo(context, video, shareTitle) })
 }
 
-/** The thumbnail of the video with a play button that opens it in the YouTube app. */
+/**
+ * Draws [content] with the colours for the dark header block (as on the podcast and episode pages); the content paints
+ * the block itself with the provided background. Status bar icons follow the block while the page is open.
+ */
+@Composable
+private fun OnHeaderBlock(content: @Composable () -> Unit) {
+    val block = headerBlockColor(TabAccent.YouTube)
+    val view = LocalView.current
+    val systemDark = LocalDarkTheme.current
+    val lightBlock = isLightTint(block)
+    DisposableEffect(lightBlock, systemDark) {
+        val controller = view.context.findActivity()?.window?.let { WindowCompat.getInsetsController(it, view) }
+        controller?.isAppearanceLightStatusBars = lightBlock
+        onDispose { controller?.isAppearanceLightStatusBars = !systemDark }
+    }
+    CompositionLocalProvider(LocalDotColors provides colorsOnBlock(DotTheme.colors, block), content = content)
+}
+
+/** The thumbnail of the video with a play button; tapping it opens the video in the YouTube app (nothing plays inside the app). */
 @Composable
 private fun VideoPreview(video: YoutubeVideoEntity, onOpen: () -> Unit) {
     val c = DotTheme.colors
@@ -398,47 +388,60 @@ private fun VideoPreview(video: YoutubeVideoEntity, onOpen: () -> Unit) {
 }
 
 /**
- * "Označit jako zhlédnuté" while the video is not watched (an outlined button that asks to be pressed), and a filled
- * accent "Zhlédnuto" with a check once it is, with a hint that pressing it again takes the mark back.
+ * One of the three equal buttons under the header (48 dp tall): queue, watched and browser, each an icon with a short
+ * [label]. The YouTube app opens from the play button on the thumbnail. [outlinedAccent] = done (queued, watched):
+ * accent outline and an accent check in the icon.
  */
 @Composable
-private fun WatchedButton(isWatched: Boolean, onClick: () -> Unit) {
+private fun SquareIconButton(
+    icon: DotIconSpec,
+    description: String,
+    modifier: Modifier = Modifier,
+    label: String? = null,
+    outlinedAccent: Boolean = false,
+    onClick: () -> Unit
+) {
     val c = DotTheme.colors
-    val shape = RoundedCornerShape(14.dp)
-    val stateText = stringResource(if (isWatched) R.string.status_watched else R.string.status_not_watched)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 54.dp)
+    val shape = RoundedCornerShape(12.dp)
+    Box(
+        modifier = modifier
+            .height(48.dp)
             .clip(shape)
-            .then(if (isWatched) Modifier.background(c.accent) else Modifier.border(1.5.dp, c.outline, shape))
-            .clickable(
-                role = Role.Button,
-                onClickLabel = stringResource(if (isWatched) R.string.action_mark_unwatched else R.string.action_mark_watched),
-                onClick = onClick
-            )
-            .semantics { stateDescription = stateText }
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+            .border(if (outlinedAccent) 1.5.dp else 1.dp, if (outlinedAccent) c.accent else c.outline, shape)
+            .clickable(role = Role.Button, onClickLabel = description, onClick = onClick)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center
     ) {
-        if (isWatched) {
-            DotIcon(DotIcons.Check, 22.dp, monochrome = c.onAccent)
-            Text(
-                stringResource(R.string.status_watched).upperCs(),
-                style = DotType.label.copy(fontSize = 13.sp, fontWeight = FontWeight.W800, letterSpacing = 1.5.sp),
-                color = c.onAccent,
-                modifier = Modifier.weight(1f)
-            )
-            Text(stringResource(R.string.watched_undo_hint), style = DotType.label.copy(fontSize = 11.sp), color = c.onAccent.copy(alpha = 0.85f), maxLines = 1)
-        } else {
-            DotIcon(DotIcons.Watching, 22.dp, monochrome = c.textMuted)
-            Text(
-                stringResource(R.string.action_mark_watched).upperCs(),
-                style = DotType.label.copy(fontSize = 13.sp, fontWeight = FontWeight.W700, letterSpacing = 1.2.sp),
-                color = c.text,
-                modifier = Modifier.weight(1f)
-            )
+        val tint = c.text
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Done (queued, watched): the icon in its own colours, so its check shows in the accent.
+            DotIcon(icon, 20.dp, monochrome = if (outlinedAccent) null else tint)
+            if (label != null) {
+                Text(
+                    label.upperCs(),
+                    style = DotType.label.copy(fontSize = 11.sp, fontWeight = FontWeight.W700, letterSpacing = 0.8.sp),
+                    color = tint,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
         }
     }
+}
+
+/**
+ * The watched toggle: an eye while not watched; once watched, an eye with an accent check and an accent outline.
+ * Pressing it again takes the mark back.
+ */
+@Composable
+private fun WatchedSquare(isWatched: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val stateText = stringResource(if (isWatched) R.string.status_watched else R.string.status_not_watched)
+    SquareIconButton(
+        icon = if (isWatched) DotIcons.WatchedCheck else DotIcons.Watching,
+        description = stringResource(if (isWatched) R.string.action_mark_unwatched else R.string.action_mark_watched),
+        label = stringResource(R.string.status_watched),
+        modifier = modifier.semantics { stateDescription = stateText },
+        outlinedAccent = isWatched,
+        onClick = onClick
+    )
 }

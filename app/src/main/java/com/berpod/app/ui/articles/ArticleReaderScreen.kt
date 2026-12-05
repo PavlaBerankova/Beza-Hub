@@ -80,7 +80,7 @@ fun ArticleReaderScreen(
                 Text("Aa", style = DotType.reading.copy(fontSize = 17.sp, fontWeight = FontWeight.W600), color = c.text)
             }
             if (link != null) {
-                DotIconButton(DotIcons.OpenExternal, stringResource(R.string.action_open_in_browser), { uriHandler.openUri(link) })
+                DotIconButton(DotIcons.Globe, stringResource(R.string.action_open_in_browser), { uriHandler.openUri(link) })
             }
         }
 
@@ -130,7 +130,7 @@ fun ArticleReaderScreen(
         }
         // Only the opening came with the feed: the rest is on the web.
         if (article.content == null && link != null) {
-            OutlinedWideButton(stringResource(R.string.read_full_in_browser), DotIcons.OpenExternal) { uriHandler.openUri(link) }
+            OutlinedWideButton(stringResource(R.string.read_full_in_browser), DotIcons.Globe) { uriHandler.openUri(link) }
         }
         CenteredSeparator(stringResource(R.string.end_of_article), Modifier.padding(top = 8.dp))
         uiState.nextUnreadId?.let { nextId ->
