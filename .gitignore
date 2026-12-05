@@ -19,3 +19,6 @@ captures/
 
 # Release signing passwords (see README, "Vydání nové verze")
 keystore.properties
+
+# Python bytecode (docs/design/tools)
+__pycache__/
