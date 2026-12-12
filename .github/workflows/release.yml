@@ -1,7 +1,8 @@
 name: Release
 
 # Pushing a version tag (git tag v0.2.0 && git push origin v0.2.0) builds a signed APK and publishes it as a
-# GitHub release that anyone can download and install. See "Vydání nové verze" in the README.
+# GitHub release that anyone can download and install. Every version must be signed with the same key, read from
+# the repository secrets BEZA_KEYSTORE_BASE64 (the .jks in base64), BEZA_KEYSTORE_PASSWORD, BEZA_KEY_ALIAS, BEZA_KEY_PASSWORD.
 on:
   push:
     tags: ["v*.*.*"]
@@ -55,7 +56,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::error::The signing key is missing: add the BEZA_* secrets (README, Vydání nové verze)"
+            echo "::error::The signing key is missing: add the BEZA_* repository secrets"
             exit 1
           fi
           export BEZA_KEYSTORE_FILE="$RUNNER_TEMP/beza-hub-release.jks"

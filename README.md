@@ -116,27 +116,6 @@ Aplikace není na Google Play, instaluje se ze souboru APK:
 
 U každé verze je i soubor `.sha256`, kterým jde ověřit, že se APK při stahování nepoškodilo.
 
-## Vydání nové verze
-
-APK sestavuje a vydává GitHub Actions ([`release.yml`](.github/workflows/release.yml)), když do repozitáře přijde tag s verzí:
-
-```bash
-git tag v0.2.0
-git push origin v0.2.0
-```
-
-Workflow spustí testy, sestaví podepsané APK `beza-hub-0.2.0.apk` a založí release s návodem k instalaci. Číslo verze se bere z tagu a musí s každou verzí růst (Android jinak aktualizaci odmítne).
-
-**Podpisový klíč**: všechny verze musí být podepsané stejným klíčem, jinak je telefon nepřijme jako aktualizaci. Klíč (`beza-hub-release.jks`) a jeho hesla (`keystore.properties`) jsou mimo repozitář; pro GitHub Actions jsou uložené jako tajemství repozitáře `BEZA_KEYSTORE_BASE64` (soubor .jks zakódovaný do base64), `BEZA_KEYSTORE_PASSWORD`, `BEZA_KEY_ALIAS` a `BEZA_KEY_PASSWORD`. Ztráta klíče znamená, že už nepůjde vydat aktualizaci, kterou si lidé nainstalují přes stávající verzi.
-
-Vývojová verze (`installDebug`) a vydaná verze mají stejné ID aplikace, ale jiný podpis, takže na jednom telefonu může být jen jedna z nich: telefon s vývojovou verzí se dál aktualizuje přes kabel, vydané APK je pro ostatní.
-
-Podepsané APK jde sestavit i lokálně, když je v kořeni projektu `keystore.properties`:
-
-```bash
-./gradlew :app:assembleRelease -PappVersion=0.2.0
-```
-
 ## Vývoj
 
 Potřebujete Android Studio (nebo JDK 17 a Android SDK).
