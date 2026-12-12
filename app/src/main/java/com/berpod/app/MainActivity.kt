@@ -1,7 +1,11 @@
 package com.berpod.app
 
 import android.Manifest
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import androidx.core.content.IntentCompat
+import com.berpod.app.ui.podcastimport.readImportFile
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
@@ -35,6 +39,8 @@ class MainActivity : ComponentActivity() {
             requestNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
 
+        if (savedInstanceState == null) handleImportIntent(intent)
+
         setContent {
             val darkMode by container.themeSettings.darkMode.collectAsState()
             val systemDark = isSystemInDarkTheme()
@@ -49,6 +55,35 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleImportIntent(intent)
+    }
+
+    /**
+     * An OPML file opened with the app ("Otevřít v BEZA Hub") or shared to it from another podcast app's export
+     * starts the import. A share may carry the file or, from some apps, its text.
+     */
+    private fun handleImportIntent(intent: Intent?) {
+        intent ?: return
+        val import = (application as BerpodApplication).container.podcastImport
+        when (intent.action) {
+            Intent.ACTION_VIEW -> intent.data?.let { uri -> import.openFile { readImportFile(applicationContext, uri) } }
+            Intent.ACTION_SEND -> {
+                val uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+                val text = intent.getStringExtra(Intent.EXTRA_TEXT)
+                when {
+                    uri != null -> import.openFile { readImportFile(applicationContext, uri) }
+                    text != null -> import.openFile { text }
+                    else -> return
+                }
+            }
+            else -> return
+        }
+        // Handled once: a configuration change must not start the same import again.
+        setIntent(Intent(this, MainActivity::class.java))
     }
 }
 

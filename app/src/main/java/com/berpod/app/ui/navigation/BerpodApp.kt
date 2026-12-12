@@ -73,6 +73,8 @@ import com.berpod.app.ui.podcasts.PodcastsHubScreen
 import com.berpod.app.ui.podcasts.PodcastsSection
 import com.berpod.app.ui.queue.QueueViewModel
 import com.berpod.app.ui.settings.SettingsScreen
+import com.berpod.app.ui.podcastimport.PodcastImportSheet
+import com.berpod.app.ui.podcastimport.rememberImportFilePicker
 import com.berpod.app.ui.youtube.YoutubeHubScreen
 import com.berpod.app.ui.youtube.YoutubeSection
 import com.berpod.app.ui.youtube.channels.YoutubeChannelScreen
@@ -132,9 +134,9 @@ fun BerpodApp(container: AppContainer) {
       CompositionLocalProvider(LocalVideoFullscreen provides videoFullscreen) {
         Scaffold(
             containerColor = DotTheme.colors.background,
-            // A podcast's and an episode's page tint their header up behind the status bar, so they pad for it themselves.
+            // A podcast's, an episode's, a channel's and a video's page tint their header up behind the status bar, so they pad for it themselves.
             contentWindowInsets = if (fullscreen) WindowInsets(0) else when (currentRoute) {
-                Screen.PodcastEpisodes.route, Screen.EpisodeDetail.route, Screen.YoutubeChannel.route -> ScaffoldDefaults.contentWindowInsets.exclude(WindowInsets.statusBars)
+                Screen.PodcastEpisodes.route, Screen.EpisodeDetail.route, Screen.YoutubeChannel.route, Screen.YoutubeVideo.route -> ScaffoldDefaults.contentWindowInsets.exclude(WindowInsets.statusBars)
                 else -> ScaffoldDefaults.contentWindowInsets
             },
             bottomBar = {
@@ -258,7 +260,7 @@ fun BerpodApp(container: AppContainer) {
                         onSectionChange = { youtubeSection = it }
                     )
                 }
-                composable(Screen.Settings.route) { SettingsScreen(container.downloadSettings, container.downloadRepository) }
+                composable(Screen.Settings.route) { SettingsScreen(container.downloadSettings, container.downloadRepository, container.podcastImport) }
                 composable(Screen.Articles.route) {
                     ArticlesScreen(
                         viewModelFactory = ArticlesViewModel.factory(container.articleRepository),
@@ -391,5 +393,14 @@ fun BerpodApp(container: AppContainer) {
             }
         }
       }
+    }
+
+    // The import of podcasts from another app: opened from Nastavení or by sharing an OPML file to the app.
+    val importState by container.podcastImport.state.collectAsState()
+    importState?.takeIf { it.visible }?.let { state ->
+        val pickFile = rememberImportFilePicker(container.podcastImport)
+        TabAccentTheme(TabAccent.Podcasts) {
+            PodcastImportSheet(state, container.podcastImport, onChooseOtherFile = pickFile)
+        }
     }
 }

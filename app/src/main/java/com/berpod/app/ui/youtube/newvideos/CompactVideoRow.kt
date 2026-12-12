@@ -17,8 +17,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.berpod.app.ui.youtube.video.openInYoutube
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -30,17 +36,15 @@ import androidx.compose.ui.res.stringResource
 import com.berpod.app.data.local.YoutubeVideoEntity
 import com.berpod.app.ui.dot.DotIcon
 import com.berpod.app.ui.dot.DotIcons
-import com.berpod.app.ui.dot.DotProgress
 import com.berpod.app.ui.dot.upperCs
 import com.berpod.app.ui.theme.DotTheme
 import com.berpod.app.ui.theme.DotType
-import com.berpod.app.ui.youtube.remainingVideoText
 
 /** How [CompactVideoRow] lays out a video. */
 enum class VideoRowStyle {
-    /** Text only: "CHANNEL · WHEN", title (up to 3 lines), duration with a small progress strip, queue button. */
+    /** Text only: "CHANNEL · WHEN", title (up to 3 lines), queue button. */
     TextOnly,
-    /** Full-width 16:9 thumbnail (duration badge + progress on it), then the text with the queue button beside it. */
+    /** Full-width 16:9 thumbnail with a play button (opens YouTube), then the text with the queue button beside it. */
     FullWidthThumbnail
 }
 
@@ -67,8 +71,7 @@ fun CompactVideoRow(
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val c = DotTheme.colors
-    val fraction = episodeProgressFractionMs(video.lastPositionMs, video.durationMs)
-    val remaining = remainingVideoText(video)
+    val context = LocalContext.current
     Column {
         when (style) {
             VideoRowStyle.TextOnly -> Row(
@@ -83,14 +86,6 @@ fun CompactVideoRow(
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     VideoMetaLine(channelTitle, whenLabel, isNew)
                     Text(video.title, style = DotType.episodeTitle, color = c.text, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                    if (remaining != null || fraction != null) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            remaining?.let {
-                                Text(it.upperCs(), style = DotType.chip.copy(fontWeight = FontWeight.W700), color = c.accent, maxLines = 1)
-                            }
-                            if (fraction != null) DotProgress(fraction, cells = 16, modifier = Modifier.width(96.dp))
-                        }
-                    }
                 }
                 actions()
             }
@@ -108,22 +103,19 @@ fun CompactVideoRow(
                     if (video.thumbnailUrl != null) {
                         AsyncImage(model = video.thumbnailUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
                     }
-                    remaining?.let {
-                        Text(
-                            it.upperCs(),
-                            style = DotType.chip.copy(fontSize = 11.sp, fontWeight = FontWeight.W700),
-                            color = Color.White,
-                            maxLines = 1,
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(8.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(Color.Black.copy(alpha = 0.75f))
-                                .padding(horizontal = 6.dp, vertical = 3.dp)
-                        )
-                    }
-                    if (fraction != null) {
-                        DotProgress(fraction, cells = 40, modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 8.dp, vertical = 4.dp))
+                    // The same play button as in Fronta and on the video's page: opens the video in the YouTube app.
+                    val openLabel = stringResource(R.string.action_open_in_youtube)
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .size(56.dp)
+                            .clip(CircleShape)
+                            .background(c.accent.copy(alpha = 0.92f))
+                            .clickable(role = Role.Button, onClickLabel = openLabel) { openInYoutube(context, video.videoUrl) }
+                            .semantics { contentDescription = openLabel },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        DotIcon(DotIcons.PlaySolid, 22.dp, monochrome = c.onAccent)
                     }
                 }
                 Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -162,9 +154,4 @@ private fun VideoMetaLine(channelTitle: String, whenLabel: String?, isNew: Boole
             )
         }
     }
-}
-
-private fun episodeProgressFractionMs(lastPositionMs: Long, durationMs: Long?): Float? {
-    if (lastPositionMs <= 0L || durationMs == null || durationMs <= 0L) return null
-    return (lastPositionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
 }

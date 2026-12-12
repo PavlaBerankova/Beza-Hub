@@ -4,7 +4,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.berpod.app.data.local.QueueVideoItem
 import com.berpod.app.ui.dot.formatDotDate
-import com.berpod.app.ui.youtube.VideoCard
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -93,7 +92,6 @@ fun VideoQueueScreen(viewModelFactory: ViewModelProvider.Factory, onVideoClick: 
             if (uiState.visibleItems.isNotEmpty()) {
                 SectionSeparator(
                     left = videoCountText(uiState.visibleItems.size),
-                    right = videoQueueTotalText(uiState.visibleItems)?.let { stringResource(R.string.queue_total, it) },
                     modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp)
                 )
             }
@@ -196,7 +194,14 @@ private fun ReorderableVideoQueueList(uiState: VideoQueueUiState, viewModel: Vid
                                 )
                             }
                     ) {
-                        VideoCard(video = item.video, channelTitle = item.channelTitle, whenLabel = formatDotDate(item.video.pubDateMillis), onClick = { onVideoClick(item.video.id) })
+                        QueueVideoRow(
+                            video = item.video,
+                            channelTitle = item.channelTitle,
+                            whenLabel = formatDotDate(item.video.pubDateMillis),
+                            onOpenDetail = { onVideoClick(item.video.id) },
+                            onMarkWatched = { viewModel.onMarkWatched(item.video.id) },
+                            onRemove = { viewModel.onRemove(item.queueEntryId) }
+                        )
                     }
                 }
             }

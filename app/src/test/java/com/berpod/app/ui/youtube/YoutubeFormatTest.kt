@@ -27,18 +27,6 @@ class YoutubeFormatTest {
     }
 
     @Test
-    fun `the header button continues a started video, else offers the newest unwatched one`() {
-        val watched = video(1, 300L).video.copy(watchedAtMs = 5L)
-        val fresh = video(2, 200L).video
-        val started = video(3, 100L).video.copy(lastPositionMs = 60_000L)
-
-        assertEquals(HeaderVideo(started, isResume = true), pickHeaderVideo(listOf(watched, fresh, started)))
-        assertEquals(HeaderVideo(fresh, isResume = false), pickHeaderVideo(listOf(watched, fresh)))
-        assertEquals(HeaderVideo(watched, isResume = false), pickHeaderVideo(listOf(watched)))
-        assertNull(pickHeaderVideo(emptyList()))
-    }
-
-    @Test
     fun `the channel list filters by watched and sorts oldest first with undated videos last`() {
         val newest = video(1, 300L)
         val watched = video(2, 200L).let { it.copy(video = it.video.copy(watchedAtMs = 5L)) }

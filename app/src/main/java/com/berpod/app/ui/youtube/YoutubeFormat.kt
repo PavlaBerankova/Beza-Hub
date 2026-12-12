@@ -20,19 +20,6 @@ fun remainingVideoText(video: YoutubeVideoEntity): String? {
     return if (video.lastPositionMs > 0) "zbývá $text" else text
 }
 
-/** The video behind a channel header's button, and whether it continues one already started. */
-data class HeaderVideo(val video: YoutubeVideoEntity, val isResume: Boolean)
-
-/**
- * The newest unwatched video already started; otherwise the newest unwatched one; otherwise the newest.
- * [videos] is expected newest first.
- */
-fun pickHeaderVideo(videos: List<YoutubeVideoEntity>): HeaderVideo? {
-    val unwatched = videos.filter { it.watchedAtMs == null }
-    unwatched.firstOrNull { it.lastPositionMs > 0 }?.let { return HeaderVideo(it, isResume = true) }
-    return (unwatched.firstOrNull() ?: videos.firstOrNull())?.let { HeaderVideo(it, isResume = false) }
-}
-
 /** A channel's videos as its page lists them; [videos] come newest first and undated ones stay at the end. */
 fun applyVideoView(videos: List<VideoWithChannel>, sort: EpisodeSort, filter: EpisodeFilter): List<VideoWithChannel> {
     val shown = when (filter) {
