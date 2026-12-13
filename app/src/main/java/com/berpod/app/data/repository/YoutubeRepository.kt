@@ -7,11 +7,17 @@ import com.berpod.app.data.local.YoutubeChannelWithCount
 import com.berpod.app.data.local.YoutubeDao
 import com.berpod.app.data.local.YoutubeTagEntity
 import com.berpod.app.data.local.YoutubeVideoEntity
+import com.berpod.app.data.remote.FeedLimits
 import com.berpod.app.data.remote.ParsedYoutubeChannel
 import com.berpod.app.data.remote.ParsedYoutubeVideo
 import com.berpod.app.data.remote.YoutubeChannelFetcher
 import com.berpod.app.data.remote.normalizeChannelUrl
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 
 /** YouTube: channels, their videos and categories. */
 class YoutubeRepository(
@@ -71,23 +77,30 @@ class YoutubeRepository(
 
     /**
      * Fetches every channel; new videos are added, known ones left as they are. A channel still without
-     * a picture gets another try at one. Returns how many channels failed.
+     * a picture gets another try at one. Channels are fetched a few at a time, so one slow server can't hold up
+     * the rest. Returns how many channels failed.
      */
     suspend fun refreshAll(): Result<Int> = runCatching {
-        var failures = 0
-        dao.getChannels().forEach { channel ->
-            if (channel.thumbnailUrl == null && channel.channelUrl != null) {
-                fetcher.findAvatar(channel.channelUrl)?.let { dao.setThumbnail(channel.id, it) }
-            }
-            runCatching { fetcher.resolve(channel.rssUrl) }
-                .onSuccess { parsed ->
-                    val now = System.currentTimeMillis()
-                    dao.insertVideos(parsed.videos.map { it.toEntity(channel.id, now) })
-                    dao.setFetchedAt(channel.id, now)
+        val limit = Semaphore(PARALLEL_REFRESHES)
+        coroutineScope {
+            dao.getChannels().map { channel ->
+                async {
+                    limit.withPermit {
+                        if (channel.thumbnailUrl == null && channel.channelUrl != null) {
+                            fetcher.findAvatar(channel.channelUrl)?.let { dao.setThumbnail(channel.id, it) }
+                        }
+                        runCatching { fetcher.resolve(channel.rssUrl) }
+                            .onSuccess { parsed ->
+                                val now = System.currentTimeMillis()
+                                dao.insertVideos(parsed.videos.map { it.toEntity(channel.id, now) })
+                                dao.pruneVideos(channel.id, FeedLimits.VIDEOS_PER_CHANNEL)
+                                dao.setFetchedAt(channel.id, now)
+                            }
+                            .isFailure
+                    }
                 }
-                .onFailure { failures++ }
+            }.awaitAll().count { failed -> failed }
         }
-        failures
     }
 
     suspend fun setWatched(videoId: Long, watched: Boolean) =
@@ -132,6 +145,8 @@ class YoutubeRepository(
     /** Saves the user's own order of the categories: [tagIds] from first to last. */
     suspend fun reorderTags(tagIds: List<Long>) = dao.applyTagOrder(tagIds)
 }
+
+private const val PARALLEL_REFRESHES = 4
 
 private fun ParsedYoutubeVideo.toEntity(feedId: Long, now: Long) = YoutubeVideoEntity(
     feedId = feedId,

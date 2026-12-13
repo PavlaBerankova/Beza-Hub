@@ -1,5 +1,6 @@
 package com.berpod.app.data.remote
 
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.net.URI
 
 /**
@@ -11,7 +12,10 @@ fun isWebUrl(url: String?): Boolean {
     if (trimmed.any { it.isWhitespace() || it.isISOControl() }) return false
     val uri = runCatching { URI(trimmed) }.getOrNull() ?: return false
     val scheme = uri.scheme?.lowercase()
-    return (scheme == "http" || scheme == "https") && !uri.host.isNullOrBlank()
+    // java.net.URI accepts any port number; OkHttp throws on one outside 1..65535, so such an address is refused here.
+    val portOk = uri.port == -1 || uri.port in 1..65535
+    return (scheme == "http" || scheme == "https") && !uri.host.isNullOrBlank() && portOk &&
+        trimmed.toHttpUrlOrNull() != null
 }
 
 /** The trimmed address when it is a web address, otherwise null. */

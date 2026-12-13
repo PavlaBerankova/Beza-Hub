@@ -92,7 +92,9 @@ fun CompactEpisodeRow(
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val c = DotTheme.colors
-    val description = remember(episode.id, episode.description) { plainDescription(episode.description) }
+    val description = remember(episode.id, episode.description, showDescription) {
+        if (showDescription) plainDescription(episode.description) else ""
+    }
     // A one-line title leaves room for a third line of description; known once the title has been laid out.
     var titleLines by remember(episode.id) { mutableIntStateOf(MAX_TITLE_LINES) }
     val compact = !showDescription

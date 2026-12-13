@@ -51,6 +51,23 @@ interface YoutubeDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertVideos(videos: List<YoutubeVideoEntity>): List<Long>
 
+    /**
+     * Keeps the channel's [keep] newest videos and deletes older ones, so a feed can't grow the table without end.
+     * A video in the queue or partly watched stays.
+     */
+    @Query(
+        """
+        DELETE FROM youtube_videos WHERE feedId = :feedId
+            AND lastPositionMs = 0
+            AND id NOT IN (SELECT videoId FROM video_queue_entries)
+            AND id NOT IN (
+                SELECT id FROM youtube_videos WHERE feedId = :feedId
+                ORDER BY pubDateMillis IS NULL, pubDateMillis DESC, id DESC LIMIT :keep
+            )
+        """
+    )
+    suspend fun pruneVideos(feedId: Long, keep: Int)
+
     @Query(
         """
         SELECT youtube_videos.*, youtube_channels.title AS channelTitle, youtube_channels.thumbnailUrl AS channelThumbnailUrl

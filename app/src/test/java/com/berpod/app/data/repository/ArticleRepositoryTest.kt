@@ -34,6 +34,13 @@ private class FakeArticleDao : ArticleDao {
         feeds.replaceAll { if (it.id == feedId) it.copy(lastFetchedAt = at) else it }
     }
     override suspend fun deleteFeed(feedId: Long) { feeds.removeAll { it.id == feedId } }
+    override suspend fun pruneArticles(feedId: Long, keep: Int) {
+        val kept = articles.filter { it.feedId == feedId }
+            .sortedWith(compareBy<ArticleEntity> { it.pubDateMillis == null }.thenByDescending { it.pubDateMillis }.thenByDescending { it.id })
+            .take(keep).map { it.id }.toSet()
+        articles.removeAll { it.feedId == feedId && it.id !in kept }
+    }
+
     override suspend fun insertArticles(articles: List<ArticleEntity>): List<Long> = articles.map { a ->
         if (this.articles.any { it.feedId == a.feedId && it.guid == a.guid }) -1L
         else { this.articles += a.copy(id = this.articles.size + 1L); this.articles.size.toLong() }

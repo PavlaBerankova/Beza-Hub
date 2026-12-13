@@ -43,8 +43,8 @@ class PlaybackService : MediaSessionService() {
 }
 
 /**
- * The service must be exported for the system (notification, lock screen, Bluetooth), but any other app
- * could otherwise bind to it and play, pause or skip. Only the app itself and system-trusted controllers get in.
+ * The service is not exported, so other apps can neither bind to it nor send it intents. This check stays as a
+ * second line: only the app itself and system-trusted controllers may connect to the session.
  */
 @OptIn(UnstableApi::class) // ControllerInfo.isTrusted
 private class OwnAndSystemControllersOnly(private val ownPackage: String) : MediaSession.Callback {

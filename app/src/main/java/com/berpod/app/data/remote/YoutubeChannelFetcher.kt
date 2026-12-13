@@ -3,6 +3,8 @@ package com.berpod.app.data.remote
 import com.prof18.rssparser.RssParser
 import com.prof18.rssparser.model.RssChannel
 import com.prof18.rssparser.model.RssItem
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.net.URI
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -17,6 +19,9 @@ fun normalizeChannelUrl(raw: String): String? {
 
 /** What a YouTube video id looks like; it ends up in the player's JavaScript, so nothing else may pass. */
 private val youtubeIdPattern = Regex("[A-Za-z0-9_-]{6,20}")
+
+/** What a YouTube channel id looks like ("UC" and 22 more characters; a little leeway). */
+private val channelIdPattern = Regex("[A-Za-z0-9_-]{1,64}")
 
 data class ParsedYoutubeVideo(
     val guid: String,
@@ -54,7 +59,7 @@ class YoutubeChannelLoader(
 
     override suspend fun resolve(url: String): ParsedYoutubeChannel {
         val document = documentLoader.resolve(url)
-        return toChannel(document.url, rssParser.parse(document.text))
+        return withContext(Dispatchers.Default) { toChannel(document.url, rssParser.parse(document.text)) }
     }
 
     /** A missing picture is not worth failing anything over, so any error just means "no picture". */
@@ -67,15 +72,16 @@ class YoutubeChannelLoader(
     }
 
     private fun toChannel(feedUrl: String, channel: RssChannel): ParsedYoutubeChannel {
-        val channelId = channel.youtubeChannelData?.channelId
-        val videos = channel.items.mapNotNull(::toVideo)
+        // The id goes into an address and the database: only what a channel id can look like passes.
+        val channelId = channel.youtubeChannelData?.channelId?.trim()?.takeIf { channelIdPattern.matches(it) }
+        val videos = channel.items.asSequence().mapNotNull(::toVideo).take(FeedLimits.VIDEOS_PER_FETCH).toList()
         require(videos.isNotEmpty()) { "Na této adrese není YouTube kanál" }
         return ParsedYoutubeChannel(
             feedUrl = feedUrl,
             channelId = channelId,
-            title = channel.title?.trim()?.takeIf { it.isNotEmpty() } ?: hostOf(feedUrl),
+            title = (channel.title?.trim()?.takeIf { it.isNotEmpty() } ?: hostOf(feedUrl)).capped(FeedLimits.SHORT_TEXT),
             channelUrl = channelId?.let { "https://www.youtube.com/channel/$it" },
-            thumbnailUrl = webUrlOrNull(channel.image?.url),
+            thumbnailUrl = webUrlOrNull(channel.image?.url)?.takeIf { it.length <= FeedLimits.URL },
             videos = videos
         )
     }
@@ -83,14 +89,14 @@ class YoutubeChannelLoader(
     private fun toVideo(item: RssItem): ParsedYoutubeVideo? {
         val data = item.youtubeItemData ?: return null
         val videoId = data.videoId?.trim()?.takeIf { youtubeIdPattern.matches(it) } ?: return null
-        val title = (data.title ?: item.title)?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val title = (data.title ?: item.title)?.trim()?.takeIf { it.isNotEmpty() }?.capped(FeedLimits.SHORT_TEXT) ?: return null
         return ParsedYoutubeVideo(
-            guid = item.guid?.takeIf { it.isNotBlank() } ?: videoId,
+            guid = (item.guid?.takeIf { it.isNotBlank() } ?: videoId).capped(FeedLimits.SHORT_TEXT),
             title = title,
             videoId = videoId,
-            videoUrl = webUrlOrNull(data.videoUrl) ?: "https://www.youtube.com/watch?v=$videoId",
-            thumbnailUrl = webUrlOrNull(data.thumbnailUrl),
-            description = data.description?.takeIf { it.isNotBlank() },
+            videoUrl = webUrlOrNull(data.videoUrl)?.takeIf { it.length <= FeedLimits.URL } ?: "https://www.youtube.com/watch?v=$videoId",
+            thumbnailUrl = webUrlOrNull(data.thumbnailUrl)?.takeIf { it.length <= FeedLimits.URL },
+            description = data.description?.takeIf { it.isNotBlank() }.cappedOrNull(FeedLimits.DESCRIPTION),
             pubDateMillis = item.pubDate?.let(::parseFeedDateMillis)
         )
     }

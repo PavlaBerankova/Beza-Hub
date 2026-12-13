@@ -1,6 +1,7 @@
 package com.berpod.app.data.remote
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -8,9 +9,13 @@ import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URI
 import java.nio.charset.Charset
+import kotlin.coroutines.coroutineContext
 
 /** The server sent more than the app is willing to read as a feed. */
 class ResponseTooLargeException : IOException("Odpověď je příliš velká")
+
+/** The server took longer than the app is willing to wait for one feed. */
+class ResponseTooSlowException : IOException("Server odpovídá příliš pomalu")
 
 /** A downloaded feed: the address it really came from (after redirects) and its XML. */
 data class FeedDocument(
@@ -36,24 +41,25 @@ sealed interface FeedLoad {
  */
 class FeedDocumentLoader {
 
-    suspend fun resolve(url: String): FeedDocument {
+    // Checking and searching the downloaded text is CPU work on untrusted input: never on the main thread.
+    suspend fun resolve(url: String): FeedDocument = withContext(Dispatchers.Default) {
         val page = download(url)
-        if (looksLikeFeed(page.text)) return page
+        if (looksLikeFeed(page.text)) return@withContext page
         val feedUrl = findFeedLinks(page.text, page.url).firstOrNull()
             ?: throw IllegalArgumentException("Na této adrese není RSS zdroj")
         val feed = download(feedUrl)
         require(looksLikeFeed(feed.text)) { "Na této adrese není RSS zdroj" }
-        return feed
+        feed
     }
 
     /**
      * Like [resolve], but asks the server first whether the feed changed since [known]; an unchanged feed costs
      * one tiny response instead of the whole XML. Without validators it is a plain download.
      */
-    suspend fun resolveIfChanged(url: String, known: FeedValidators?): FeedLoad {
+    suspend fun resolveIfChanged(url: String, known: FeedValidators?): FeedLoad = withContext(Dispatchers.Default) {
         val hasValidators = known != null && (known.etag != null || known.lastModified != null)
-        if (!hasValidators) return FeedLoad.Fresh(resolve(url))
-        return when (val result = fetch(url, known)) {
+        if (!hasValidators) return@withContext FeedLoad.Fresh(resolve(url))
+        when (val result = fetch(url, known)) {
             is FeedLoad.NotModified -> result
             is FeedLoad.Fresh -> if (looksLikeFeed(result.document.text)) result else FeedLoad.Fresh(resolve(url))
         }
@@ -65,6 +71,9 @@ class FeedDocumentLoader {
     private suspend fun fetch(url: String, known: FeedValidators?): FeedLoad = withContext(Dispatchers.IO) {
         require(isWebUrl(url)) { "Adresa musí začínat http:// nebo https://" }
         var current = url.trim()
+        // One deadline for the whole download, redirects included: the per-read timeout alone lets a server
+        // that sends a byte every few seconds keep the refresh waiting for ever.
+        val deadline = System.nanoTime() + MAX_FETCH_NANOS
         repeat(5) {
             val connection = (URI(current).toURL().openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = false
@@ -85,7 +94,7 @@ class FeedDocumentLoader {
                     return@repeat
                 }
                 require(code in 200..299) { "Server odpověděl chybou $code" }
-                val bytes = connection.inputStream.use { readLimited(it, MAX_FEED_BYTES) }
+                val bytes = connection.inputStream.use { readLimited(it, MAX_FEED_BYTES, deadline) }
                 val validators = FeedValidators(
                     etag = connection.getHeaderField("ETag")?.takeIf { it.isNotBlank() },
                     lastModified = connection.getHeaderField("Last-Modified")?.takeIf { it.isNotBlank() }
@@ -98,11 +107,16 @@ class FeedDocumentLoader {
         throw IllegalStateException("Příliš mnoho přesměrování")
     }
 
-    /** Reads the whole stream, but gives up beyond [limit] bytes so a hostile server can't fill the memory. */
-    private fun readLimited(input: InputStream, limit: Int): ByteArray {
+    /**
+     * Reads the whole stream, but gives up beyond [limit] bytes so a hostile server can't fill the memory, and
+     * after [deadline] (System.nanoTime) so a slow one can't stall the refresh.
+     */
+    private suspend fun readLimited(input: InputStream, limit: Int, deadline: Long): ByteArray {
         val out = ByteArrayOutputStream()
         val buffer = ByteArray(16 * 1024)
         while (true) {
+            coroutineContext.ensureActive()
+            if (System.nanoTime() > deadline) throw ResponseTooSlowException()
             val read = input.read(buffer)
             if (read < 0) break
             if (out.size() + read > limit) throw ResponseTooLargeException()
@@ -120,5 +134,6 @@ class FeedDocumentLoader {
 
     private companion object {
         const val MAX_FEED_BYTES = 20 * 1024 * 1024
+        const val MAX_FETCH_NANOS = 90L * 1_000_000_000
     }
 }

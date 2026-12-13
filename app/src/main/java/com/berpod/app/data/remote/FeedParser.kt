@@ -88,29 +88,31 @@ class FeedParser(
 
     private suspend fun toParsedMeta(document: FeedDocument): ParsedFeedMeta {
         val channel = rssParser.parse(document.text)
-        val title = channel.title?.takeIf { it.isNotBlank() } ?: document.url
-        val imageUrl = webUrlOrNull(channel.image?.url ?: channel.itunesChannelData?.image)
-        val description = channel.description?.takeIf { it.isNotBlank() }
-            ?: channel.itunesChannelData?.summary
-        val episodes = channel.items.mapNotNull(::toParsedEpisode)
-        val author = pickAuthor(channel.itunesChannelData?.author, channel.itunesChannelData?.owner?.name)
+        // Everything from the feed is cut to size before it can reach the database (see FeedLimits).
+        val title = (channel.title?.takeIf { it.isNotBlank() } ?: document.url).capped(FeedLimits.SHORT_TEXT)
+        val imageUrl = webUrlOrNull(channel.image?.url ?: channel.itunesChannelData?.image)?.takeIf { it.length <= FeedLimits.URL }
+        val description = (channel.description?.takeIf { it.isNotBlank() }
+            ?: channel.itunesChannelData?.summary).cappedOrNull(FeedLimits.DESCRIPTION)
+        val episodes = channel.items.asSequence().mapNotNull(::toParsedEpisode).take(FeedLimits.EPISODES_PER_FEED).toList()
+        val author = pickAuthor(channel.itunesChannelData?.author, channel.itunesChannelData?.owner?.name).cappedOrNull(FeedLimits.SHORT_TEXT)
         return ParsedFeedMeta(feedUrl = document.url, title = title, imageUrl = imageUrl, description = description, episodes = episodes, author = author)
     }
 
     private fun toParsedEpisode(item: RssItem): ParsedEpisode? {
-        val title = item.title?.takeIf { it.isNotBlank() } ?: return null
-        val audioUrl = webUrlOrNull(item.audio ?: item.rawEnclosure?.url) ?: return null
+        val title = item.title?.takeIf { it.isNotBlank() }?.capped(FeedLimits.SHORT_TEXT) ?: return null
+        val audioUrl = webUrlOrNull(item.audio ?: item.rawEnclosure?.url)?.takeIf { it.length <= FeedLimits.URL } ?: return null
         val guid = item.guid?.takeIf { it.isNotBlank() }
             ?: item.link?.takeIf { it.isNotBlank() }
             ?: "fallback:${(title + item.pubDate.orEmpty()).hashCode()}"
         return ParsedEpisode(
-            guid = guid,
+            guid = guid.capped(FeedLimits.SHORT_TEXT),
             title = title,
             audioUrl = audioUrl,
             pubDateMillis = item.pubDate?.let(::parseFeedDateMillis),
             durationSeconds = item.itunesItemData?.duration?.let(::parseItunesDuration),
-            description = item.description?.takeIf { it.isNotBlank() } ?: item.itunesItemData?.summary,
-            imageUrl = webUrlOrNull(item.image ?: item.itunesItemData?.image),
+            description = (item.description?.takeIf { it.isNotBlank() } ?: item.itunesItemData?.summary)
+                .cappedOrNull(FeedLimits.DESCRIPTION),
+            imageUrl = webUrlOrNull(item.image ?: item.itunesItemData?.image)?.takeIf { it.length <= FeedLimits.URL },
             episodeNumber = item.itunesItemData?.episode?.trim()?.toIntOrNull(),
             fileSizeBytes = item.rawEnclosure?.length?.takeIf { it > 0 }
         )

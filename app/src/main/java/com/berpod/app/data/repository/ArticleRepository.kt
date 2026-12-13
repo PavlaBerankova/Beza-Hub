@@ -8,10 +8,16 @@ import com.berpod.app.data.local.ArticleFeedWithCount
 import com.berpod.app.data.local.ArticleTagEntity
 import com.berpod.app.data.local.ArticleWithFeed
 import com.berpod.app.data.remote.ArticleFeedFetcher
+import com.berpod.app.data.remote.FeedLimits
 import com.berpod.app.data.remote.ParsedArticle
 import com.berpod.app.data.remote.ParsedArticleFeed
 import com.berpod.app.data.remote.normalizeSourceUrl
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 
 /** Články: article sources, their articles and categories. */
 class ArticleRepository(
@@ -59,19 +65,28 @@ class ArticleRepository(
         return refreshAll()
     }
 
-    /** Fetches every source; new articles are added, known ones left as they are. Returns how many failed. */
+    /**
+     * Fetches every source, a few at a time so one slow server can't hold up the rest; new articles are added,
+     * known ones left as they are. Returns how many failed.
+     */
     suspend fun refreshAll(): Result<Int> = runCatching {
-        var failures = 0
-        dao.getFeeds().forEach { feed ->
-            runCatching { fetcher.resolve(feed.rssUrl) }
-                .onSuccess { parsed ->
-                    val now = System.currentTimeMillis()
-                    dao.insertArticles(parsed.articles.map { it.toEntity(feed.id, now) })
-                    dao.setFetchedAt(feed.id, now)
+        val limit = Semaphore(PARALLEL_REFRESHES)
+        coroutineScope {
+            dao.getFeeds().map { feed ->
+                async {
+                    limit.withPermit {
+                        runCatching { fetcher.resolve(feed.rssUrl) }
+                            .onSuccess { parsed ->
+                                val now = System.currentTimeMillis()
+                                dao.insertArticles(parsed.articles.map { it.toEntity(feed.id, now) })
+                                dao.pruneArticles(feed.id, FeedLimits.ARTICLES_PER_SOURCE)
+                                dao.setFetchedAt(feed.id, now)
+                            }
+                            .isFailure
+                    }
                 }
-                .onFailure { failures++ }
+            }.awaitAll().count { failed -> failed }
         }
-        failures
     }
 
     suspend fun setRead(articleId: Long, read: Boolean) =
@@ -112,6 +127,8 @@ class ArticleRepository(
     /** Saves the user's own order of the categories: [tagIds] from first to last. */
     suspend fun reorderTags(tagIds: List<Long>) = dao.applyTagOrder(tagIds)
 }
+
+private const val PARALLEL_REFRESHES = 4
 
 private fun ParsedArticle.toEntity(feedId: Long, now: Long) = ArticleEntity(
     feedId = feedId,

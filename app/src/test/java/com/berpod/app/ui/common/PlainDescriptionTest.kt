@@ -37,4 +37,15 @@ class PlainDescriptionTest {
         assertEquals("", plainDescription("   "))
         assertEquals("", plainDescription("<p> </p>"))
     }
+
+    @Test(timeout = 5_000)
+    fun `hostile descriptions don't hang the list`() {
+        listOf("<".repeat(1_000_000), "<p ".repeat(300_000), "<script".repeat(150_000)).forEach { plainDescription(it) }
+    }
+
+    @Test
+    fun `only the opening of a long description is read`() {
+        val long = "slovo ".repeat(10_000)
+        assert(plainDescription(long).length <= 8_000)
+    }
 }

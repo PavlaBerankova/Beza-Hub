@@ -42,4 +42,25 @@ class ArticleFeedDiscoveryTest {
         assertEquals(true, looksLikeFeed("<rdf:RDF xmlns:rdf=\"…\">"))
         assertEquals(false, looksLikeFeed("<!doctype html><html><head>"))
     }
+
+    @Test
+    fun `href right after a quote and tags split across attributes are read`() {
+        val html = """<link title="x"rel="alternate" type='application/rss+xml' href="/f.xml"><link rel=stylesheet href=a.css>"""
+        assertEquals(listOf("https://example.cz/f.xml"), findFeedLinks(html, "https://example.cz/"))
+    }
+
+    @Test(timeout = 5_000)
+    fun `hostile pages and feeds are checked in linear time`() {
+        findFeedLinks("<link".repeat(4_000_000), "https://example.cz")
+        findFeedLinks("<link ".repeat(100_000) + ">", "https://example.cz")
+        assertEquals(false, looksLikeFeed("<??>".repeat(80) + "<html>"))
+        assertEquals(false, looksLikeFeed("<!--".repeat(1_000)))
+        assertEquals(false, looksLikeFeed("<?xml"))
+    }
+
+    @Test
+    fun `a root name must end where the name ends`() {
+        assertEquals(false, looksLikeFeed("<rssx>"))
+        assertEquals(true, looksLikeFeed("\uFEFF  <!-- c --> <rss>"))
+    }
 }
