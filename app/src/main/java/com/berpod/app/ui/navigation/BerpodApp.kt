@@ -263,7 +263,8 @@ private fun MainScaffold(container: AppContainer) {
                             container.episodeRepository,
                             container.tagRepository,
                             container.queueRepository,
-                            LocalContext.current.getSharedPreferences("podcastList", Context.MODE_PRIVATE)
+                            LocalContext.current.getSharedPreferences("podcastList", Context.MODE_PRIVATE),
+                            container.podcastSearch
                         ),
                         queueFactory = QueueViewModel.factory(
                             container.queueRepository,

@@ -43,6 +43,7 @@ import com.berpod.app.data.repository.PrefsQueueFilterStorage
 import com.berpod.app.data.repository.TagRepository
 import com.berpod.app.data.repository.ThemeSettings
 import com.berpod.app.data.repository.ModuleSettings
+import com.berpod.app.data.remote.PodcastSearch
 import com.berpod.app.data.repository.VideoQueueRepository
 import com.berpod.app.data.repository.YoutubeRepository
 
@@ -60,6 +61,7 @@ interface AppContainer {
     val videoQueueFilterRepository: QueueFilterRepository
     val themeSettings: ThemeSettings
     val moduleSettings: ModuleSettings
+    val podcastSearch: PodcastSearch
     val downloadSettings: DownloadSettings
     val downloadRepository: DownloadRepository
     val downloadDao: EpisodeDownloadDao
@@ -139,6 +141,8 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val themeSettings: ThemeSettings by lazy {
         ThemeSettings(appContext.getSharedPreferences("settings", Context.MODE_PRIVATE))
     }
+
+    override val podcastSearch: PodcastSearch by lazy { PodcastSearch() }
 
     override val moduleSettings: ModuleSettings by lazy {
         ModuleSettings(appContext.getSharedPreferences("settings", Context.MODE_PRIVATE))

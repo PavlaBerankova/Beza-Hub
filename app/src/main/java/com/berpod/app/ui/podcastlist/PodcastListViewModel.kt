@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import com.berpod.app.data.repository.TagRepository
+import com.berpod.app.data.remote.PodcastSearch
 import com.berpod.app.ui.common.AddFeedController
 import com.berpod.app.ui.common.TagAssignmentController
 import com.berpod.app.ui.common.TagEditorController
@@ -68,7 +69,9 @@ class PodcastListViewModel(
     private val tagRepository: TagRepository,
     private val queueRepository: QueueRepository,
     /** Where the chosen sort order is remembered between launches. */
-    private val prefs: SharedPreferences
+    private val prefs: SharedPreferences,
+    /** Finds podcasts by name in the "Přidat podcast" sheet. */
+    podcastSearch: PodcastSearch
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PodcastListUiState(sort = savedSort()))
@@ -98,7 +101,8 @@ class PodcastListViewModel(
         },
         observeTags = tagRepository::observeTags,
         createTagNamed = tagRepository::createTag,
-        onAdded = { }
+        onAdded = { },
+        search = podcastSearch::search
     )
 
     private val selectedTagId = MutableStateFlow<Long?>(null)
@@ -211,11 +215,12 @@ class PodcastListViewModel(
             episodeRepository: EpisodeRepository,
             tagRepository: TagRepository,
             queueRepository: QueueRepository,
-            prefs: SharedPreferences
+            prefs: SharedPreferences,
+            podcastSearch: PodcastSearch
         ) = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                return PodcastListViewModel(repository, episodeRepository, tagRepository, queueRepository, prefs) as T
+                return PodcastListViewModel(repository, episodeRepository, tagRepository, queueRepository, prefs, podcastSearch) as T
             }
         }
     }

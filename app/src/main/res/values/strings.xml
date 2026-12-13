@@ -153,8 +153,11 @@
     <string name="new_category_chip">+ Nová</string>
     <string name="new_tag_title">Nový štítek</string>
     <string name="tags">Štítky</string>
-    <string name="add_podcast_label">Adresa podcastu nebo RSS</string>
-    <string name="add_podcast_hint">např. vinohradska12.cz</string>
+    <string name="add_podcast_label">Název podcastu nebo adresa</string>
+    <string name="add_podcast_hint">např. Vinohradská 12</string>
+    <string name="podcast_search_searching">Hledám podcasty…</string>
+    <string name="podcast_search_empty">Podcast s tímto názvem se nenašel. Zkuste jiný název, nebo vložte adresu RSS.</string>
+    <string name="podcast_search_directory">Nenašli jste ho? Hledat na ceskepodcasty.cz</string>
     <string name="podcast_searching">Hledám podcast…</string>
     <string name="podcast_not_found">Podcast nenalezen</string>
     <string name="podcast_found">Podcast nalezen</string>
@@ -278,7 +281,7 @@
     <string name="module_podcasts_hint">Odběry, fronta k poslechu, stahování a kapitoly.</string>
     <string name="module_youtube_hint">Nová videa z kanálů bez účtu a přihlašování.</string>
     <string name="module_articles_hint">Články z blogů a webů přes RSS, čtečka bez rušení.</string>
-    <string name="modules_welcome">Vítejte</string>
+    <string name="modules_welcome">BEZA Hub</string>
     <string name="modules_pick_title">Co chcete používat?</string>
     <string name="modules_pick_hint">Vyberte, co v aplikaci chcete mít. Kdykoli to změníte v Nastavení.</string>
     <string name="modules_pick_continue">Pokračovat</string>
