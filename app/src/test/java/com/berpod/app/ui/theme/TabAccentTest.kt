@@ -61,7 +61,8 @@ class TabAccentTest {
     fun `the three tab accents are told apart by hue, not only brightness`() {
         listOf(false, true).forEach { dark ->
             val base = if (dark) DarkDotColors else LightDotColors
-            val accents = TabAccent.entries.map { base.withAccent(it, dark).accent }
+            // Nastavení shares the Podcasts raspberry on purpose; the three content tabs must differ.
+            val accents = listOf(TabAccent.Podcasts, TabAccent.YouTube, TabAccent.Articles).map { base.withAccent(it, dark).accent }
             accents.forEachIndexed { i, a ->
                 accents.drop(i + 1).forEach { b ->
                     val distance = listOf(a.red - b.red, a.green - b.green, a.blue - b.blue).maxOf { kotlin.math.abs(it) }
