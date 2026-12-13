@@ -66,7 +66,7 @@ Snímky jsou s ukázkovými daty: podcasty, kanály a články na nich jsou vymy
 | Navigace | Navigation Compose |
 | Obrázky | Coil |
 | RSS | rssparser |
-| YouTube | RSS kanálů; obrázek kanálu ze stránky kanálu (`og:image`); vestavěný přehrávač android-youtube-player je v kódu, ale vypnutý |
+| YouTube | RSS kanálů; obrázek kanálu ze stránky kanálu (`og:image`); videa se otevírají v aplikaci YouTube nebo v prohlížeči |
 | Řazení tažením | Reorderable |
 | Úvodní obrazovka | AndroidX Core SplashScreen |
 | Testy | JUnit, kotlinx-coroutines-test |

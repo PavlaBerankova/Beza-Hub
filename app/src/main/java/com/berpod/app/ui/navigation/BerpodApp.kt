@@ -1,5 +1,7 @@
 package com.berpod.app.ui.navigation
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import android.app.Activity
 import android.content.Context
 import androidx.activity.compose.BackHandler
@@ -12,11 +14,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -29,13 +26,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -89,7 +83,6 @@ import com.berpod.app.ui.youtube.channels.YoutubeChannelSourcesViewModel
 import com.berpod.app.ui.youtube.channels.YoutubeChannelsViewModel
 import com.berpod.app.ui.youtube.newvideos.NewVideosViewModel
 import com.berpod.app.ui.youtube.queue.VideoQueueViewModel
-import com.berpod.app.ui.youtube.video.LocalVideoFullscreen
 import com.berpod.app.ui.youtube.video.VideoDetailScreen
 import com.berpod.app.ui.youtube.video.VideoDetailViewModel
 import com.berpod.app.ui.theme.DotTheme
@@ -164,23 +157,17 @@ private fun MainScaffold(container: AppContainer) {
     var podcastsSection by rememberSaveable { mutableStateOf(PodcastsSection.Subscriptions) }
     var youtubeSection by rememberSaveable { mutableStateOf(YoutubeSection.Channels) }
 
-    // Set by the video page: in its fullscreen nothing but the video may be on screen.
-    val videoFullscreen = remember { mutableStateOf(false) }
-    val fullscreen = videoFullscreen.value
-
     // Everything on screen — including the bottom bar — takes the current tab's accent colour.
     TabAccentTheme(tabAccentFor(currentRoute)) {
-      CompositionLocalProvider(LocalVideoFullscreen provides videoFullscreen) {
+      run {
         Scaffold(
             containerColor = DotTheme.colors.background,
             // A podcast's, an episode's, a channel's and a video's page tint their header up behind the status bar, so they pad for it themselves.
-            contentWindowInsets = if (fullscreen) WindowInsets(0) else when (currentRoute) {
+            contentWindowInsets = when (currentRoute) {
                 Screen.PodcastEpisodes.route, Screen.EpisodeDetail.route, Screen.YoutubeChannel.route, Screen.YoutubeVideo.route -> ScaffoldDefaults.contentWindowInsets.exclude(WindowInsets.statusBars)
                 else -> ScaffoldDefaults.contentWindowInsets
             },
             bottomBar = {
-                // Video fullscreen: no mini player, no tabs.
-                if (fullscreen) return@Scaffold
                 val showNavigation = bottomTabs.any { it.route == currentRoute }
                 Column {
                     // Only in the Podcasts tab (and its detail pages); the full player already shows everything the mini player would.

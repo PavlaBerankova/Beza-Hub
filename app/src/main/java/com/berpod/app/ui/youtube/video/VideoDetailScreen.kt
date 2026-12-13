@@ -1,14 +1,12 @@
 package com.berpod.app.ui.youtube.video
 
+import androidx.compose.runtime.getValue
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import android.content.pm.ActivityInfo
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,13 +15,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -35,16 +31,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -54,12 +44,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.berpod.app.R
@@ -68,14 +55,11 @@ import coil3.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.stateDescription
 import com.berpod.app.data.local.VideoWithChannel
-import com.berpod.app.ui.common.formatDuration
-import com.berpod.app.ui.common.formatPlaybackTime
 import com.berpod.app.ui.common.htmlText
 import com.berpod.app.ui.dot.DotIcon
 import com.berpod.app.ui.dot.DotIconButton
 import com.berpod.app.ui.dot.DotIconSpec
 import com.berpod.app.ui.dot.DotIcons
-import com.berpod.app.ui.dot.DotProgress
 import com.berpod.app.ui.dot.SectionSeparator
 import com.berpod.app.ui.dot.formatDotDate
 import com.berpod.app.ui.dot.upperCs
@@ -96,19 +80,13 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     else -> null
 }
 
-/** Dot Matrix video detail (canvas "Y4 · Video"): embedded player with custom chrome, then details. */
+/** Dot Matrix video detail (canvas "Y4 · Video"): the thumbnail opens the video in YouTube, then details. */
 @Composable
 fun VideoDetailScreen(viewModelFactory: ViewModelProvider.Factory, onBack: () -> Unit, onVideoClick: (Long) -> Unit) {
     val viewModel: VideoDetailViewModel = viewModel(factory = viewModelFactory)
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val c = DotTheme.colors
-    // Shared with the app's frame, which hides the mini player and the tabs while this is on.
-    val fullscreenState = LocalVideoFullscreen.current
-    var isFullscreen by fullscreenState
-    // Leaving the page leaves fullscreen.
-    DisposableEffect(Unit) { onDispose { fullscreenState.value = false } }
-
     LaunchedEffect(uiState.snackbarMessage) {
         uiState.snackbarMessage?.let { message ->
             snackbarHostState.showSnackbar(message)
@@ -116,40 +94,15 @@ fun VideoDetailScreen(viewModelFactory: ViewModelProvider.Factory, onBack: () ->
         }
     }
 
-    BackHandler(enabled = isFullscreen) {
-        viewModel.onPlayerWillBeRecreated()
-        isFullscreen = false
-    }
-
-    val view = LocalView.current
-    val activity = LocalContext.current.findActivity()
-    DisposableEffect(isFullscreen, activity) {
-        val window = activity?.window
-        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
-        if (isFullscreen) {
-            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-            controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            controller?.hide(WindowInsetsCompat.Type.systemBars())
-        } else {
-            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            controller?.show(WindowInsetsCompat.Type.systemBars())
-        }
-        onDispose {
-            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            controller?.show(WindowInsetsCompat.Type.systemBars())
-        }
-    }
-
     Scaffold(
         contentWindowInsets = WindowInsets(0),
-        containerColor = if (isFullscreen) Color.Black else c.background,
+        containerColor = c.background,
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { paddingValues ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(paddingValues)
-                .then(if (isFullscreen) Modifier else Modifier.verticalScroll(rememberScrollState()))
+            modifier = Modifier.fillMaxSize().padding(paddingValues).verticalScroll(rememberScrollState())
         ) {
-            if (!isFullscreen) {
+            run {
                 // Like the podcast and episode pages: a dark block behind the status bar holds the top bar, the
                 // thumbnail, the channel, the title and the buttons; the rest sits below it.
                 OnHeaderBlock {
@@ -170,9 +123,7 @@ fun VideoDetailScreen(viewModelFactory: ViewModelProvider.Factory, onBack: () ->
                     item = item,
                     uiState = uiState,
                     viewModel = viewModel,
-                    onVideoClick = onVideoClick,
-                    isFullscreen = isFullscreen,
-                    onToggleFullscreen = { isFullscreen = !isFullscreen }
+                    onVideoClick = onVideoClick
                 )
                 uiState.isLoaded -> Text(
                     stringResource(R.string.video_missing),
@@ -191,85 +142,14 @@ private fun VideoContent(
     item: VideoWithChannel,
     uiState: VideoDetailUiState,
     viewModel: VideoDetailViewModel,
-    onVideoClick: (Long) -> Unit,
-    isFullscreen: Boolean,
-    onToggleFullscreen: () -> Unit
+    onVideoClick: (Long) -> Unit
 ) {
     val c = DotTheme.colors
     val video = item.video
     val context = LocalContext.current
     val chooserTitle = stringResource(R.string.choose_browser)
 
-    if (IN_APP_VIDEO_PLAYBACK) {
-    if (isFullscreen) {
-        // Fullscreen: a black screen, the video as large as it goes at 16:9 (bars at the sides), YouTube's own controls
-        // and nothing drawn over it. The player is created again with those controls, from where it is now.
-        Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
-            key(true) {
-                EmbeddedYoutubePlayer(viewModel.playerListener, nativeControls = true, modifier = Modifier.fillMaxHeight().aspectRatio(16f / 9f))
-            }
-        }
-        return
-    }
-
-    Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
-        key(false) {
-            EmbeddedYoutubePlayer(viewModel.playerListener, nativeControls = false, modifier = Modifier.fillMaxSize())
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .clickable(role = Role.Button, onClickLabel = stringResource(if (uiState.isPlaying) R.string.action_pause else R.string.action_play)) {
-                    viewModel.onTogglePlayPause()
-                }
-        ) {
-            Box(
-                modifier = Modifier.align(Alignment.Center).size(56.dp).clip(RoundedCornerShape(28.dp)).background(c.accent.copy(alpha = 0.92f)),
-                contentAlignment = Alignment.Center
-            ) {
-                DotIcon(if (uiState.isPlaying) DotIcons.Pause else DotIcons.PlaySolid, 22.dp, monochrome = c.onAccent)
-            }
-            Column(
-                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                val fraction = if (uiState.durationMs > 0) (uiState.positionMs.toFloat() / uiState.durationMs).coerceIn(0f, 1f) else 0f
-                Box(
-                    modifier = Modifier.fillMaxWidth().pointerInput(uiState.durationMs) {
-                        if (uiState.durationMs <= 0) return@pointerInput
-                        detectTapGestures { offset ->
-                            val seekFraction = (offset.x / size.width).coerceIn(0f, 1f)
-                            viewModel.onSeek((seekFraction * uiState.durationMs).toLong())
-                        }
-                    }
-                ) {
-                    DotProgress(fraction, cells = 32)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(formatPlaybackTime(uiState.positionMs), style = DotType.chip.copy(fontSize = 11.sp, letterSpacing = 1.sp), color = Color.White)
-                    Spacer(Modifier.weight(1f))
-                    Text(formatPlaybackTime(uiState.durationMs), style = DotType.chip.copy(fontSize = 11.sp, letterSpacing = 1.sp), color = Color.White.copy(alpha = 0.8f))
-                    Spacer(Modifier.width(12.dp))
-                    Box(
-                        modifier = Modifier
-                            .size(26.dp)
-                            .clickable(
-                                role = Role.Button,
-                                onClickLabel = stringResource(if (isFullscreen) R.string.action_fullscreen_exit else R.string.action_fullscreen),
-                                onClick = { viewModel.onPlayerWillBeRecreated(); onToggleFullscreen() }
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        DotIcon(if (isFullscreen) DotIcons.FullscreenExit else DotIcons.Fullscreen, 18.dp, monochrome = Color.White)
-                    }
-                }
-            }
-        }
-    }
-
-    } else {
-        VideoPreview(video, onOpen = { openInYoutube(context, video.videoUrl) })
-    }
+    VideoPreview(video, onOpen = { openInYoutube(context, video.videoUrl) })
 
     OnHeaderBlock {
     @Suppress("NAME_SHADOWING") val c = DotTheme.colors
