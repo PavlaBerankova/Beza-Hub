@@ -60,7 +60,7 @@ fun resumeStartMs(lastPositionMs: Long, durationSeconds: Int?): Long {
 /** Whether the episode played last is brought back (paused, in the mini player) on the next start: it still exists and was not finished. */
 fun shouldRestoreEpisode(episode: EpisodeEntity?): Boolean = episode != null && episode.playedAtMs == null
 
-/** Also used by VideoPlaybackRepository, which persists position on the same 5 s cadence. */
+/** Whether enough time has passed to save the playback position again (every 5 s). */
 fun shouldPersistPosition(lastPersistedAtMs: Long, nowMs: Long, intervalMs: Long = 5_000L): Boolean =
     nowMs - lastPersistedAtMs >= intervalMs
 

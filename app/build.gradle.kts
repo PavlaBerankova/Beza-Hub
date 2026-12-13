@@ -124,7 +124,6 @@ dependencies {
 
     implementation(libs.androidx.work.runtime)
 
-    implementation(libs.youtube.player)
 
     testImplementation(libs.junit)
     // Android ships org.json; plain JVM unit tests need the real one.

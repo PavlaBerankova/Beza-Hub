@@ -5,10 +5,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.berpod.app.data.local.QueueVideoItem
 import com.berpod.app.data.local.VideoWithChannel
-import com.berpod.app.data.repository.VideoPlaybackRepository
 import com.berpod.app.data.repository.VideoQueueRepository
 import com.berpod.app.data.repository.YoutubeRepository
-import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.YouTubePlayerListener
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,19 +21,10 @@ data class VideoDetailUiState(
     val item: VideoWithChannel? = null,
     val isQueued: Boolean = false,
     val isWatched: Boolean = false,
-    val isPlaying: Boolean = false,
-    val positionMs: Long = 0L,
-    val durationMs: Long = 0L,
     /** The queue entries after this video (or the whole queue, when this video isn't queued). */
     val nextInQueue: List<QueueVideoItem> = emptyList(),
     val snackbarMessage: String? = null
 )
-
-/**
- * Whether a video plays inside the app (the embedded player). Switched off for now: the detail only shows the video's
- * page and opens it in the YouTube app or in a browser. Everything for the embedded player stays in the code.
- */
-const val IN_APP_VIDEO_PLAYBACK = false
 
 class VideoDetailViewModel(
     private val youtubeRepository: YoutubeRepository,
@@ -43,24 +32,13 @@ class VideoDetailViewModel(
     private val videoId: Long
 ) : ViewModel() {
 
-    private val playbackRepository = VideoPlaybackRepository(viewModelScope, youtubeRepository, videoQueueRepository)
-    val playerListener: YouTubePlayerListener get() = playbackRepository.listener
-
     private val _uiState = MutableStateFlow(VideoDetailUiState())
     val uiState: StateFlow<VideoDetailUiState> = _uiState.asStateFlow()
-
-    // The video starts playing once, as soon as it's first loaded; later DB-triggered reloads (from
-    // this same playback persisting position/duration) must not restart it.
-    private var autoPlayed = false
 
     init {
         youtubeRepository.observeVideo(videoId)
             .onEach { item ->
-                _uiState.update { it.copy(isLoaded = true, item = item, isWatched = item?.video?.watchedAtMs != null).withPlayback() }
-                if (IN_APP_VIDEO_PLAYBACK && !autoPlayed && item != null) {
-                    autoPlayed = true
-                    playbackRepository.play(item.video)
-                }
+                _uiState.update { it.copy(isLoaded = true, item = item, isWatched = item?.video?.watchedAtMs != null)}
             }
             .launchIn(viewModelScope)
         videoQueueRepository.observeQueuedVideoIds()
@@ -73,27 +51,7 @@ class VideoDetailViewModel(
                 _uiState.update { it.copy(nextInQueue = next) }
             }
             .launchIn(viewModelScope)
-        playbackRepository.uiState
-            .onEach { _uiState.update { it.withPlayback() } }
-            .launchIn(viewModelScope)
     }
-
-    private fun VideoDetailUiState.withPlayback(): VideoDetailUiState {
-        val playback = playbackRepository.uiState.value
-        val video = item?.video
-        return if (playback.currentVideoId == videoId) {
-            copy(isPlaying = playback.isPlaying, positionMs = playback.positionMs, durationMs = playback.durationMs.takeIf { it > 0 } ?: video?.durationMs ?: 0L)
-        } else {
-            copy(isPlaying = false, positionMs = video?.lastPositionMs ?: 0L, durationMs = video?.durationMs ?: 0L)
-        }
-    }
-
-    fun onTogglePlayPause() = playbackRepository.togglePlayPause()
-
-    /** Call right before the embedded player is recreated (fullscreen on or off), so it continues from here. */
-    fun onPlayerWillBeRecreated() = playbackRepository.prepareForPlayerRecreation()
-
-    fun onSeek(positionMs: Long) = playbackRepository.seekTo(positionMs)
 
     fun onToggleQueue() {
         viewModelScope.launch {

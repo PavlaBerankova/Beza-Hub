@@ -25,6 +25,6 @@ jsou vytvořené pro tento projekt.
 
 ## Knihovny
 
-Závislosti (Jetpack Compose, Room, Media3, WorkManager, OkHttp, Coil, rssparser, android-youtube-player,
+Závislosti (Jetpack Compose, Room, Media3, WorkManager, OkHttp, Coil, rssparser,
 Reorderable…) se při sestavení stahují přes Gradle ze svých zdrojů, mají vlastní licence a nejsou součástí tohoto
 repozitáře. Jejich seznam je v [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
