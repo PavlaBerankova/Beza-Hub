@@ -5,6 +5,10 @@ sealed class Screen(val route: String) {
     data object YouTube : Screen("youtube")
     data object Articles : Screen("articles")
     data object Settings : Screen("settings")
+    /** Podcasts › Fronta as a tab of its own, when podcasts are the only module. */
+    data object Queue : Screen("queue")
+    /** YouTube › Fronta as a tab of its own, when videos are the only module. */
+    data object VideoQueue : Screen("youtube-queue")
     data object PodcastEpisodes : Screen("podcast/{feedId}") {
         const val ARG_FEED_ID = "feedId"
         fun createRoute(feedId: Long) = "podcast/$feedId"

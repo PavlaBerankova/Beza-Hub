@@ -54,8 +54,11 @@ fun YoutubeHubScreen(
     onVideoClick: (Long) -> Unit,
     onOpenChannelSources: () -> Unit,
     section: YoutubeSection,
-    onSectionChange: (YoutubeSection) -> Unit
+    onSectionChange: (YoutubeSection) -> Unit,
+    sections: List<YoutubeSection> = YoutubeSection.entries
 ) {
+    // A section the tab no longer offers (the queue moved to a tab of its own) falls back to the first.
+    val shown = section.takeIf { it in sections } ?: sections.first()
     // Same instance YoutubeChannelsScreen gets, so the title row's menu edits the same categories.
     val channelsViewModel: YoutubeChannelsViewModel = viewModel(factory = channelsFactory)
     // Same instance NewVideosScreen gets (same owner and class), so the bar's refresh drives that screen.
@@ -82,18 +85,29 @@ fun YoutubeHubScreen(
         }
         TagEditorHost(channelsViewModel.tagEditor, youtubeCategoryTexts())
         DotSegmented(
-            options = YoutubeSection.entries.map { stringResource(it.labelRes) },
-            selectedIndex = section.ordinal,
-            onSelect = { onSectionChange(YoutubeSection.entries[it]) },
+            options = sections.map { stringResource(it.labelRes) },
+            selectedIndex = sections.indexOf(shown),
+            onSelect = { onSectionChange(sections[it]) },
             modifier = Modifier.padding(horizontal = 20.dp)
         )
         Spacer(Modifier.height(18.dp))
         Box(modifier = Modifier.weight(1f)) {
-            when (section) {
+            when (shown) {
                 YoutubeSection.Channels -> YoutubeChannelsScreen(channelsFactory, onChannelClick)
                 YoutubeSection.Queue -> VideoQueueScreen(queueFactory, onVideoClick)
                 YoutubeSection.New -> NewVideosScreen(newVideosFactory, onVideoClick)
             }
+        }
+    }
+}
+
+/** YouTube › Fronta as a tab of its own (videos are the only module): its title above the queue. */
+@Composable
+fun VideoQueueTabScreen(queueFactory: ViewModelProvider.Factory, onVideoClick: (Long) -> Unit) {
+    Column(modifier = Modifier.fillMaxSize().background(DotTheme.colors.background).statusBarsPadding()) {
+        DotTitle(stringResource(R.string.nav_queue), Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp))
+        Box(modifier = Modifier.weight(1f)) {
+            VideoQueueScreen(queueFactory, onVideoClick)
         }
     }
 }

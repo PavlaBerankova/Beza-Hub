@@ -58,6 +58,7 @@ import com.berpod.app.ui.common.podcastTagTexts
 import com.berpod.app.ui.common.TagChipRow
 import com.berpod.app.ui.dot.subscriptionCountText
 import com.berpod.app.ui.dot.CoverImage
+import com.berpod.app.ui.dot.DotAddFab
 import com.berpod.app.ui.dot.DotIconButton
 import com.berpod.app.ui.dot.DotIcons
 import androidx.compose.foundation.layout.size
@@ -86,15 +87,7 @@ fun PodcastListScreen(viewModelFactory: ViewModelProvider.Factory, onPodcastClic
         containerColor = DotTheme.colors.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
-            DotIconButton(
-                icon = DotIcons.AddOnAccent,
-                contentDescription = stringResource(R.string.fab_add_podcast),
-                onClick = viewModel.addPodcast::open,
-                size = 56.dp,
-                radius = 16.dp,
-                iconSize = 24.dp,
-                filled = DotTheme.colors.accent
-            )
+            DotAddFab(contentDescription = stringResource(R.string.fab_add_podcast), onClick = viewModel.addPodcast::open)
         }
     ) { paddingValues ->
         Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {

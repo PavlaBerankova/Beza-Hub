@@ -42,6 +42,7 @@ import com.berpod.app.data.repository.QueueRepository
 import com.berpod.app.data.repository.PrefsQueueFilterStorage
 import com.berpod.app.data.repository.TagRepository
 import com.berpod.app.data.repository.ThemeSettings
+import com.berpod.app.data.repository.ModuleSettings
 import com.berpod.app.data.repository.VideoQueueRepository
 import com.berpod.app.data.repository.YoutubeRepository
 
@@ -58,6 +59,7 @@ interface AppContainer {
     /** The Fronta tag filter video Fronta remembers, kept separate from the podcast one. */
     val videoQueueFilterRepository: QueueFilterRepository
     val themeSettings: ThemeSettings
+    val moduleSettings: ModuleSettings
     val downloadSettings: DownloadSettings
     val downloadRepository: DownloadRepository
     val downloadDao: EpisodeDownloadDao
@@ -136,6 +138,10 @@ class DefaultAppContainer(context: Context) : AppContainer {
 
     override val themeSettings: ThemeSettings by lazy {
         ThemeSettings(appContext.getSharedPreferences("settings", Context.MODE_PRIVATE))
+    }
+
+    override val moduleSettings: ModuleSettings by lazy {
+        ModuleSettings(appContext.getSharedPreferences("settings", Context.MODE_PRIVATE))
     }
 
     override val podcastImport: PodcastImportController by lazy {

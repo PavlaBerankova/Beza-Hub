@@ -145,6 +145,31 @@ fun DotIconButton(
     }
 }
 
+/**
+ * The accent "+" that adds a podcast, channel or source, floating bottom right. A white outline keeps it
+ * visible over a busy grid of covers.
+ */
+@Composable
+fun DotAddFab(contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = DotTheme.colors
+    val shape = RoundedCornerShape(16.dp)
+    Box(
+        modifier = modifier
+            .size(56.dp)
+            .clip(shape)
+            // White under a slightly smaller accent tile, so no accent bleeds past the outline's edge.
+            .background(Color.White)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(3.dp)
+            .clip(RoundedCornerShape(13.dp))
+            .background(c.accent)
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center
+    ) {
+        DotIcon(DotIcons.AddOnAccent, 24.dp)
+    }
+}
+
 /** Full-width accent button with an uppercase label. */
 @Composable
 fun DotPrimaryButton(label: String, icon: DotIconSpec?, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {

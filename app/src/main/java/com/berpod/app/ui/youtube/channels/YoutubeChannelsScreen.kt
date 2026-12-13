@@ -38,6 +38,7 @@ import com.berpod.app.ui.common.RenameTagDialog
 import com.berpod.app.ui.common.TagChipRow
 import com.berpod.app.ui.common.TagPickerSheet
 import com.berpod.app.ui.common.youtubeCategoryTexts
+import com.berpod.app.ui.dot.DotAddFab
 import com.berpod.app.ui.dot.DotIconButton
 import com.berpod.app.ui.dot.DotIcons
 import com.berpod.app.ui.dot.SectionSeparator
@@ -57,15 +58,7 @@ fun YoutubeChannelsScreen(viewModelFactory: ViewModelProvider.Factory, onChannel
         contentWindowInsets = WindowInsets(0),
         containerColor = c.background,
         floatingActionButton = {
-            DotIconButton(
-                icon = DotIcons.AddOnAccent,
-                contentDescription = stringResource(R.string.action_add_channel),
-                onClick = viewModel.addChannel::open,
-                size = 56.dp,
-                radius = 16.dp,
-                iconSize = 24.dp,
-                filled = c.accent
-            )
+            DotAddFab(contentDescription = stringResource(R.string.action_add_channel), onClick = viewModel.addChannel::open)
         }
     ) { paddingValues ->
         Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
