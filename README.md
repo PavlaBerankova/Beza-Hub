@@ -49,23 +49,11 @@ Odběr RSS zdrojů blogů a webů, seznam článků, **filtr podle data** (dnes 
 
 ## Screenshoty
 
-| Odběry | Fronta | Přehrávač |
-|:--:|:--:|:--:|
-| <img src="docs/screenshots/01-podcasts.png" width="230"> | <img src="docs/screenshots/02-queue.png" width="230"> | <img src="docs/screenshots/03-player.png" width="230"> |
+| Odběry | Detail podcastu | YouTube | Články |
+|:--:|:--:|:--:|:--:|
+| <img src="docs/preview/podcasty.png" width="200"> | <img src="docs/preview/detail-podcastu.png" width="200"> | <img src="docs/preview/youtube.png" width="200"> | <img src="docs/preview/clanky.png" width="200"> |
 
-| Detail podcastu | Detail epizody | Nastavení |
-|:--:|:--:|:--:|
-| <img src="docs/screenshots/05-podcast-detail.png" width="230"> | <img src="docs/screenshots/06-episode-detail.png" width="230"> | <img src="docs/screenshots/09-settings.png" width="230"> |
-
-| YouTube: kanály | YouTube: fronta | Stránka kanálu |
-|:--:|:--:|:--:|
-| <img src="docs/screenshots/07-youtube.png" width="230"> | <img src="docs/screenshots/10-youtube-queue.png" width="230"> | <img src="docs/screenshots/12-youtube-channel.png" width="230"> |
-
-| Články | Čtečka článku |
-|:--:|:--:|
-| <img src="docs/screenshots/08-articles.png" width="230"> | <img src="docs/screenshots/11-article-reader.png" width="230"> |
-
-Snímky jsou z emulátoru s testovacími daty.
+Snímky jsou s ukázkovými daty: podcasty, kanály a články na nich jsou vymyšlené.
 
 ## Technologie
 
@@ -100,30 +88,13 @@ Logika (řazení, filtry, výpočty počtů, pravidla stahování…) je vytaže
 
 ## Jak to vzniklo
 
-Větší funkce vznikaly postupně: nejdřív nápad a upřesňující otázky, pak návrh, plán a teprve potom kód. Návrhy a plány z prvních fází jsou uložené ve složce [`docs/superpowers`](docs/superpowers), takže je vidět, jak se aplikace postupně skládala (redesign, štítky, přetahování fronty, ovládání přehrávače…).
+Větší funkce vznikaly postupně: nejdřív nápad a upřesňující otázky, pak návrh, plán a teprve potom kód. Takhle vznikl redesign, štítky, přetahování fronty, ovládání přehrávače i další části aplikace.
 
 ## Instalace
 
 Aplikace bude brzy ke stažení na Google Play; odkaz přibude sem.
 
 **Přechod z jiné aplikace:** v původní aplikaci vyexportujte podcasty do OPML a v BEZA Hub je naimportujte v *Nastavení → Přechod z jiné aplikace*. Apple Podcasts ani Spotify export nenabízejí: podcast z Apple Podcasts přidáte vložením jeho odkazu přes **+**, pořady ze Spotify jen tehdy, když mají RSS i jinde.
-
-## Vývoj
-
-Potřebujete Android Studio (nebo JDK 17 a Android SDK).
-
-```bash
-git clone https://github.com/PavlaBerankova/Beza-Hub.git
-cd Beza-Hub
-
-# sestavení a instalace na připojený telefon / emulátor
-./gradlew :app:installDebug
-
-# jednotkové testy
-./gradlew :app:testDebugUnitTest
-```
-
-Aplikace nepotřebuje žádné API klíče ani účty.
 
 ## Stav projektu
 
@@ -132,5 +103,5 @@ Osobní projekt, který používám denně a postupně vylepšuji. Brzy vyjde na
 ## Licence
 
 Kód je pod licencí [MIT](LICENSE). Fonty (Rubik a Oxanium, SIL OFL 1.1) a ikony (Material Symbols, Apache 2.0) mají
-vlastní licence, viz [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Obálky podcastů, náhledy videí a titulky na
-screenshotech patří jejich autorům.
+vlastní licence, viz [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Ukázkové obálky na screenshotech jsou
+vytvořené pro tento projekt.
