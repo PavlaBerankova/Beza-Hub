@@ -18,6 +18,7 @@ import com.berpod.app.ui.common.AddFeedController
 import com.berpod.app.ui.common.AddFeedSheet
 import com.berpod.app.ui.common.AddFeedState
 import com.berpod.app.ui.common.AddFeedTexts
+import com.berpod.app.ui.common.SearchTexts
 import com.berpod.app.ui.common.podcastTagTexts
 import com.berpod.app.ui.dot.CoverImage
 import com.berpod.app.ui.theme.DotTheme
@@ -37,7 +38,13 @@ fun AddPodcastSheet(state: AddFeedState<ParsedFeedMeta>, controller: AddFeedCont
             searching = stringResource(R.string.podcast_searching),
             notFound = stringResource(R.string.podcast_not_found),
             found = stringResource(R.string.podcast_found),
-            tags = podcastTagTexts()
+            tags = podcastTagTexts(),
+            search = SearchTexts(
+                searching = stringResource(R.string.podcast_search_searching),
+                empty = stringResource(R.string.podcast_search_empty),
+                directoryLink = stringResource(R.string.podcast_search_directory),
+                directoryUrl = "https://ceskepodcasty.cz/"
+            )
         ),
         feedUrlOf = { it.feedUrl }
     ) { meta ->

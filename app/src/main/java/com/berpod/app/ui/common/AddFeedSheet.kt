@@ -52,6 +52,11 @@ import com.berpod.app.ui.dot.DotPrimaryButton
 import com.berpod.app.ui.dot.upperCs
 import com.berpod.app.ui.theme.DotTheme
 import com.berpod.app.ui.theme.DotType
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalUriHandler
+import com.berpod.app.data.remote.PodcastSearchHit
+import com.berpod.app.ui.dot.CoverImage
 import kotlinx.coroutines.launch
 
 /** Wording of the sheet: Podcasty add a podcast with štítky, Články a source with kategorie. */
@@ -62,7 +67,17 @@ data class AddFeedTexts(
     val searching: String,
     val notFound: String,
     val found: String,
-    val tags: TagTexts
+    val tags: TagTexts,
+    /** Podcasty only: finding by name. Non-null turns on the result list and a name-friendly keyboard. */
+    val search: SearchTexts? = null
+)
+
+/** Wording of the name search: no results, and the link to a directory to look in by hand. */
+data class SearchTexts(
+    val searching: String,
+    val empty: String,
+    val directoryLink: String,
+    val directoryUrl: String
 )
 
 /**
@@ -94,7 +109,12 @@ fun <T> AddFeedSheet(
         }
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 16.dp, bottom = 32.dp).navigationBarsPadding(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(top = 16.dp, bottom = 32.dp)
+                .navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -131,7 +151,10 @@ fun <T> AddFeedSheet(
                             singleLine = true,
                             textStyle = DotType.rowTitle.copy(fontWeight = FontWeight.W500, color = c.text),
                             cursorBrush = SolidColor(c.accent),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Search),
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = if (texts.search != null) KeyboardType.Text else KeyboardType.Uri,
+                                imeAction = ImeAction.Search
+                            ),
                             keyboardActions = KeyboardActions(onSearch = { controller.onUrlChange(state.url, immediate = true) }),
                             modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }
                         )
@@ -154,6 +177,8 @@ fun <T> AddFeedSheet(
                     }
                 }
             }
+
+            texts.search?.let { SearchResults(state.search, it, controller::pick) }
 
             LookupCard(state.lookup, texts, feedUrlOf, foundContent)
 
@@ -234,6 +259,68 @@ private fun <T> LookupCard(
                 )
             }
             FeedLookup.Idle -> Unit
+        }
+    }
+}
+
+/** Podcasts found by name; a tap looks the chosen one up. Below them, a directory to search by hand. */
+@Composable
+private fun SearchResults(search: FeedSearch, texts: SearchTexts, onPick: (PodcastSearchHit) -> Unit) {
+    if (search == FeedSearch.Idle) return
+    val c = DotTheme.colors
+    val uriHandler = LocalUriHandler.current
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        when (search) {
+            FeedSearch.Searching -> Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.padding(vertical = 8.dp)
+            ) {
+                CircularProgressIndicator(Modifier.size(18.dp), color = c.accent, strokeWidth = 2.dp)
+                Text(texts.searching, style = DotType.body, color = c.textMuted)
+            }
+            is FeedSearch.Failed -> Text(search.message, style = DotType.body, color = c.text, modifier = Modifier.padding(vertical = 8.dp))
+            is FeedSearch.Results -> {
+                if (search.hits.isEmpty()) {
+                    Text(texts.empty, style = DotType.body, color = c.text, modifier = Modifier.padding(vertical = 8.dp))
+                }
+                search.hits.forEach { hit ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(role = Role.Button) { onPick(hit) }
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        CoverImage(hit.imageUrl, 48.dp, 10.dp)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                hit.title,
+                                style = DotType.rowTitle.copy(fontWeight = FontWeight.W700),
+                                color = c.text,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            hit.author?.let {
+                                Text(it, style = DotType.body.copy(fontSize = 13.sp), color = c.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
+                }
+            }
+            FeedSearch.Idle -> Unit
+        }
+        if (search !is FeedSearch.Searching) {
+            Text(
+                texts.directoryLink,
+                style = DotType.body.copy(fontSize = 14.sp, fontWeight = FontWeight.W700),
+                color = c.accent,
+                modifier = Modifier
+                    .clickable(role = Role.Button) { uriHandler.openUri(texts.directoryUrl) }
+                    .padding(vertical = 8.dp)
+            )
         }
     }
 }

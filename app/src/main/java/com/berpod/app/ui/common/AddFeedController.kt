@@ -1,6 +1,7 @@
 package com.berpod.app.ui.common
 
 import com.berpod.app.data.local.TagEntity
+import com.berpod.app.data.remote.PodcastSearchHit
 import com.berpod.app.data.remote.ResponseTooLargeException
 import com.berpod.app.data.remote.normalizeSourceUrl
 import kotlinx.coroutines.CoroutineScope
@@ -35,9 +36,18 @@ sealed interface FeedLookup<out T> {
     data class NotFound(val message: String) : FeedLookup<Nothing>
 }
 
+/** Podcasts found by name, while the typed text isn't an address. */
+sealed interface FeedSearch {
+    data object Idle : FeedSearch
+    data object Searching : FeedSearch
+    data class Results(val hits: List<PodcastSearchHit>) : FeedSearch
+    data class Failed(val message: String) : FeedSearch
+}
+
 data class AddFeedState<T>(
     val url: String = "",
     val lookup: FeedLookup<T> = FeedLookup.Idle,
+    val search: FeedSearch = FeedSearch.Idle,
     val tags: List<TagEntity> = emptyList(),
     val selectedTagIds: Set<Long> = emptySet(),
     val isSubmitting: Boolean = false,
@@ -57,12 +67,15 @@ class AddFeedController<T>(
     private val onAdded: () -> Unit,
     /** Whether typed text looks worth looking up yet; podcasts/articles need a real URL, YouTube
      *  also accepts a bare @handle (see YoutubeChannelsViewModel). */
-    private val canLookup: (String) -> Boolean = { normalizeSourceUrl(it) != null }
+    private val canLookup: (String) -> Boolean = { normalizeSourceUrl(it) != null },
+    /** Finds feeds by name when the text isn't an address (Podcasty only); null: no search. */
+    private val search: (suspend (term: String) -> Result<List<PodcastSearchHit>>)? = null
 ) {
     private val _state = MutableStateFlow<AddFeedState<T>?>(null)
     val state: StateFlow<AddFeedState<T>?> = _state.asStateFlow()
 
     private var lookupJob: Job? = null
+    private var searchJob: Job? = null
     private var tagsJob: Job? = null
 
     fun open() {
@@ -75,6 +88,7 @@ class AddFeedController<T>(
 
     fun dismiss() {
         lookupJob?.cancel()
+        searchJob?.cancel()
         tagsJob?.cancel()
         _state.value = null
     }
@@ -83,10 +97,13 @@ class AddFeedController<T>(
     fun onUrlChange(url: String, immediate: Boolean = false) {
         _state.update { it?.copy(url = url, errorMessage = null) }
         lookupJob?.cancel()
+        searchJob?.cancel()
         if (!canLookup(url)) {
             _state.update { it?.copy(lookup = FeedLookup.Idle) }
+            searchByName(url, immediate)
             return
         }
+        _state.update { it?.copy(search = FeedSearch.Idle) }
         lookupJob = scope.launch {
             if (!immediate) delay(700)
             _state.update { it?.copy(lookup = FeedLookup.Searching) }
@@ -101,6 +118,27 @@ class AddFeedController<T>(
             }
         }
     }
+
+    /** A name (not an address) of at least [MIN_SEARCH_LENGTH] characters is looked up in the directory. */
+    private fun searchByName(text: String, immediate: Boolean) {
+        val search = search
+        val term = text.trim()
+        if (search == null || term.length < MIN_SEARCH_LENGTH) {
+            _state.update { it?.copy(search = FeedSearch.Idle) }
+            return
+        }
+        searchJob = scope.launch {
+            if (!immediate) delay(700)
+            _state.update { it?.copy(search = FeedSearch.Searching) }
+            val result = search(term)
+            _state.update { state ->
+                state?.copy(search = result.fold({ FeedSearch.Results(it) }, { FeedSearch.Failed(feedLookupMessage(it)) }))
+            }
+        }
+    }
+
+    /** A found podcast was tapped: its feed is looked up like a typed address. */
+    fun pick(hit: PodcastSearchHit) = onUrlChange(hit.feedUrl, immediate = true)
 
     fun toggleTag(tagId: Long) {
         _state.update { s -> s?.copy(selectedTagIds = if (tagId in s.selectedTagIds) s.selectedTagIds - tagId else s.selectedTagIds + tagId) }
@@ -129,3 +167,6 @@ class AddFeedController<T>(
         }
     }
 }
+
+/** Shorter names find too much to be useful. */
+private const val MIN_SEARCH_LENGTH = 2
