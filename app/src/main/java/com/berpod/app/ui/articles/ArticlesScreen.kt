@@ -55,6 +55,7 @@ import com.berpod.app.ui.common.MarkPlayedSwipe
 import com.berpod.app.ui.common.RenameTagDialog
 import com.berpod.app.ui.common.TagChipRow
 import com.berpod.app.ui.common.articleCategoryTexts
+import com.berpod.app.ui.dot.DotAddFab
 import com.berpod.app.ui.dot.DotIconButton
 import com.berpod.app.ui.dot.DotIcons
 import com.berpod.app.ui.dot.CenteredSeparator
@@ -106,15 +107,7 @@ fun ArticlesScreen(
         containerColor = c.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
-            DotIconButton(
-                icon = DotIcons.AddOnAccent,
-                contentDescription = stringResource(R.string.add_source_title),
-                onClick = viewModel.addSource::open,
-                size = 56.dp,
-                radius = 16.dp,
-                iconSize = 24.dp,
-                filled = c.accent
-            )
+            DotAddFab(contentDescription = stringResource(R.string.add_source_title), onClick = viewModel.addSource::open)
         }
     ) { paddingValues ->
         Column(modifier = Modifier.fillMaxSize().padding(paddingValues).statusBarsPadding()) {
