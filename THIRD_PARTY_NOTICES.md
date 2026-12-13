@@ -20,8 +20,8 @@ a „přehrává se“) je vlastní.
 
 ## Obrázky v README
 
-Screenshoty ve složce `docs/screenshots` ukazují obálky podcastů, náhledy videí a titulky článků jejich autorů.
-Slouží jen k ukázce vzhledu aplikace a nejsou součástí licence tohoto projektu.
+Screenshoty ve složce `docs/preview` ukazují aplikaci s vymyšlenými ukázkovými daty; obálky a náhledy na nich
+jsou vytvořené pro tento projekt.
 
 ## Knihovny
 

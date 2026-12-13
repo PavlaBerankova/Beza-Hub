@@ -17,8 +17,13 @@ captures/
 *.jks
 *.keystore
 
-# Release signing passwords (see README, "Vydání nové verze")
+# Release signing passwords (see .github/workflows/release.yml)
 keystore.properties
 
-# Python bytecode (docs/design/tools)
+# Python bytecode
 __pycache__/
+
+# Kept only locally, not published: design wireframes and tools, development plans, old screenshots
+docs/design/
+docs/superpowers/
+docs/screenshots/
