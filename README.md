@@ -2,7 +2,7 @@
 
 **Podcasty, videa a články** na jednom místě. Android aplikace, kterou jsem si postavila pro sebe a svoje potřeby - abych už nemusela přecházet mezi třemi různými aplikacemi.
 
-**[⬇ Stáhnout nejnovější verzi (APK)](https://github.com/PavlaBerankova/Beza-Hub/releases/latest)**: návod je v části [Instalace](#instalace).
+**Brzy na Google Play.** Odkaz ke stažení přibude, jakmile aplikace v obchodě vyjde.
 
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)
@@ -104,17 +104,9 @@ Větší funkce vznikaly postupně: nejdřív nápad a upřesňující otázky, 
 
 ## Instalace
 
-Aplikace není na Google Play, instaluje se ze souboru APK:
-
-1. Na telefonu s Androidem 8.0 nebo novějším otevřete [poslední verzi](https://github.com/PavlaBerankova/Beza-Hub/releases/latest) a v části *Assets* stáhněte `beza-hub-X.Y.Z.apk`.
-2. Otevřete stažený soubor. Android se zeptá, jestli smí prohlížeč (nebo aplikace Soubory) instalovat aplikace z neznámých zdrojů – povolte to.
-3. Potvrďte instalaci. Google Play Protect může upozornit, že aplikaci nezná; zvolte *Přesto nainstalovat*.
-
-**Aktualizace:** stáhněte novější APK a nainstalujte ho stejně; podcasty, fronta i nastavení zůstanou. Aplikace se zatím neaktualizuje sama.
+Aplikace bude brzy ke stažení na Google Play; odkaz přibude sem.
 
 **Přechod z jiné aplikace:** v původní aplikaci vyexportujte podcasty do OPML a v BEZA Hub je naimportujte v *Nastavení → Přechod z jiné aplikace*. Apple Podcasts ani Spotify export nenabízejí: podcast z Apple Podcasts přidáte vložením jeho odkazu přes **+**, pořady ze Spotify jen tehdy, když mají RSS i jinde.
-
-U každé verze je i soubor `.sha256`, kterým jde ověřit, že se APK při stahování nepoškodilo.
 
 ## Vývoj
 
@@ -135,7 +127,7 @@ Aplikace nepotřebuje žádné API klíče ani účty.
 
 ## Stav projektu
 
-Osobní projekt, který používám denně a postupně vylepšuji. Není na Google Play (APK je v [Releases](https://github.com/PavlaBerankova/Beza-Hub/releases)) a nemá synchronizaci mezi zařízeními; seznam podcastů jde zálohovat exportem do OPML.
+Osobní projekt, který používám denně a postupně vylepšuji. Brzy vyjde na Google Play. Nemá synchronizaci mezi zařízeními; seznam podcastů jde zálohovat exportem do OPML.
 
 ## Licence
 
