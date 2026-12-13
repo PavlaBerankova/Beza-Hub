@@ -42,6 +42,12 @@ private class FakeYoutubeDao : YoutubeDao {
         if (this.videos.any { it.feedId == v.feedId && it.guid == v.guid }) -1L
         else { this.videos += v.copy(id = this.videos.size + 1L); this.videos.size.toLong() }
     }
+    override suspend fun pruneVideos(feedId: Long, keep: Int) {
+        val kept = videos.filter { it.feedId == feedId }
+            .sortedWith(compareBy<YoutubeVideoEntity> { it.pubDateMillis == null }.thenByDescending { it.pubDateMillis }.thenByDescending { it.id })
+            .take(keep).map { it.id }.toSet()
+        videos.removeAll { it.feedId == feedId && it.lastPositionMs == 0L && it.id !in kept }
+    }
     override fun observeVideos(): Flow<List<VideoWithChannel>> = emptyFlow()
     override fun observeVideo(videoId: Long): Flow<VideoWithChannel?> = emptyFlow()
     override fun observeNewVideos(): Flow<List<VideoWithChannel>> = emptyFlow()

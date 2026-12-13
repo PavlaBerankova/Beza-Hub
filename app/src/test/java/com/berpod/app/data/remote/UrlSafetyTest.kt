@@ -37,4 +37,11 @@ class UrlSafetyTest {
         assertThrows(IllegalArgumentException::class.java) { redirectTarget("https://example.cz", "ftp://example.cz/x") }
         assertThrows(IllegalArgumentException::class.java) { redirectTarget("https://example.cz", "http://example.cz/feed") }
     }
+
+    @Test
+    fun `ports outside the valid range are refused`() {
+        assertFalse(isWebUrl("https://example.cz:99999/a.mp3"))
+        assertFalse(isWebUrl("https://example.cz:0/a.mp3"))
+        assertTrue(isWebUrl("https://example.cz:8443/a.mp3"))
+    }
 }

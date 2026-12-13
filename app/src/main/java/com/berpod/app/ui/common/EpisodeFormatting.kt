@@ -42,11 +42,12 @@ fun episodeProgressFraction(lastPositionMs: Long, durationSeconds: Int?): Float?
     return (lastPositionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
 }
 
-private val droppedBlocks = Regex("(?is)<(script|style)\\b.*?</\\1>")
-private val lineBreakingTags = Regex("(?i)</?(p|div|br|li|ul|ol|h[1-6]|tr|blockquote)\\b[^>]*>")
-private val anyTag = Regex("(?s)<[^>]*>")
+private val droppedBlocks = listOf("script", "style")
+private val lineBreakingTags = listOf("p", "div", "br", "li", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6", "tr", "blockquote")
 private val numericEntity = Regex("&#(x[0-9a-fA-F]+|[0-9]+);")
 private val whitespaceRun = Regex("[\\s\\u00a0\\u200b\\u200c\\u200d\\ufeff]+")
+
+private const val PREVIEW_SOURCE_CHARS = 8_000
 
 private val namedEntities = mapOf(
     "&nbsp;" to " ", "&amp;" to "&", "&lt;" to "<", "&gt;" to ">", "&quot;" to "\"", "&apos;" to "'",
@@ -60,7 +61,8 @@ private val namedEntities = mapOf(
  */
 fun plainDescription(raw: String?): String {
     if (raw.isNullOrBlank()) return ""
-    var text = raw.replace(droppedBlocks, " ").replace(lineBreakingTags, " ").replace(anyTag, "")
+    // A list row shows a few lines at most: the opening of the description is all it needs.
+    var text = stripTags(dropElements(raw.take(PREVIEW_SOURCE_CHARS), droppedBlocks), lineBreakingTags)
     namedEntities.forEach { (entity, plain) -> text = text.replace(entity, plain) }
     text = numericEntity.replace(text) { match ->
         val code = match.groupValues[1].let { if (it.startsWith("x", ignoreCase = true)) it.drop(1).toIntOrNull(16) else it.toIntOrNull() }

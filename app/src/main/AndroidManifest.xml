@@ -41,10 +41,12 @@
             </intent-filter>
         </activity>
 
+        <!-- Not exported: other apps could otherwise send it media-button intents and control playback. The
+             notification, lock screen and Bluetooth reach the player through the media session, not this service. -->
         <service
             android:name=".playback.PlaybackService"
             android:foregroundServiceType="mediaPlayback"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="androidx.media3.session.MediaSessionService" />
             </intent-filter>

@@ -17,6 +17,7 @@ class ChannelAvatarFinder {
     suspend fun find(channelUrl: String): String? = withContext(Dispatchers.IO) {
         require(isWebUrl(channelUrl)) { "Adresa musí začínat http:// nebo https://" }
         var current = channelUrl.trim()
+        val deadline = System.nanoTime() + MAX_FIND_NANOS
         repeat(5) {
             val connection = (URI(current).toURL().openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = false
@@ -33,7 +34,7 @@ class ChannelAvatarFinder {
                     return@repeat
                 }
                 if (code !in 200..299) return@withContext null
-                return@withContext connection.inputStream.use(::scanForAvatar)
+                return@withContext connection.inputStream.use { scanForAvatar(it, deadline) }
             } finally {
                 connection.disconnect()
             }
@@ -41,11 +42,12 @@ class ChannelAvatarFinder {
         null
     }
 
-    private fun scanForAvatar(input: InputStream): String? {
+    /** Gives up at [deadline] (System.nanoTime): a server sending a byte at a time must not stall the refresh. */
+    private fun scanForAvatar(input: InputStream, deadline: Long): String? {
         // ISO-8859-1 maps every byte to one char, so a chunk boundary can't break the (ASCII) tag we look for.
         val page = StringBuilder()
         val buffer = ByteArray(16 * 1024)
-        while (page.length < MAX_SCAN_BYTES) {
+        while (page.length < MAX_SCAN_BYTES && System.nanoTime() < deadline) {
             val read = input.read(buffer)
             if (read < 0) break
             val searchFrom = (page.length - TAG_OVERLAP).coerceAtLeast(0)
@@ -57,6 +59,7 @@ class ChannelAvatarFinder {
 
     private companion object {
         const val MAX_SCAN_BYTES = 2 * 1024 * 1024
+        const val MAX_FIND_NANOS = 60L * 1_000_000_000
         /** Re-search this much of the previous text, so a tag split across two reads is still found. */
         const val TAG_OVERLAP = 1024
     }

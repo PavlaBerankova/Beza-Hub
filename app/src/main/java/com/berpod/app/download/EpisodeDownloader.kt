@@ -10,6 +10,7 @@ import com.berpod.app.data.repository.totalFromContentRange
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
@@ -40,9 +41,11 @@ class EpisodeDownloader(
         val name = downloadFileName(episodeId, episode.audioUrl)
         val part = File(dir, "$name.part")
         val target = File(dir, name)
+        // Stored before the address check was strict: an address OkHttp can't use fails this download, not the queue.
+        val audioUrl = episode.audioUrl.toHttpUrlOrNull() ?: return@withContext DownloadOutcome.Failed
         try {
             val existing = if (part.exists()) part.length() else 0L
-            val request = Request.Builder().url(episode.audioUrl)
+            val request = Request.Builder().url(audioUrl)
                 .apply { rangeHeader(existing)?.let { header("Range", it) } }
                 .build()
             client.newCall(request).execute().use { response ->
@@ -65,6 +68,7 @@ class EpisodeDownloader(
 
                 var written = offset
                 var lastReportAt = 0L
+                var sinceSpaceCheck = 0L
                 FileOutputStream(part, append).use { out ->
                     body.byteStream().use { input ->
                         val buffer = ByteArray(BUFFER_SIZE)
@@ -74,14 +78,19 @@ class EpisodeDownloader(
                             if (read < 0) break
                             out.write(buffer, 0, read)
                             written += read
-                            val now = System.currentTimeMillis()
-                            if (now - lastReportAt >= REPORT_INTERVAL_MS) {
-                                lastReportAt = now
-                                // A server with no (or a lying) length must not fill the disk or run forever.
+                            sinceSpaceCheck += read
+                            // A server with no (or a lying) length must not fill the disk or run forever. Checked
+                            // every few MB, however fast the data comes.
+                            if (sinceSpaceCheck >= SPACE_CHECK_BYTES) {
+                                sinceSpaceCheck = 0
                                 if (written > MAX_EPISODE_BYTES || dir.usableSpace < MIN_FREE_BYTES) {
                                     part.delete()
                                     return@withContext DownloadOutcome.Failed
                                 }
+                            }
+                            val now = System.currentTimeMillis()
+                            if (now - lastReportAt >= REPORT_INTERVAL_MS) {
+                                lastReportAt = now
                                 // The row vanishing means the user cancelled.
                                 if (downloadDao.get(episodeId) == null) {
                                     part.delete()
@@ -103,14 +112,20 @@ class EpisodeDownloader(
             downloadDao.markCompleted(episodeId, target.length(), target.absolutePath, System.currentTimeMillis())
             DownloadOutcome.Done
         } catch (e: IOException) {
-            // A full disk won't get better by retrying.
-            if (dir.usableSpace < MIN_FREE_BYTES) DownloadOutcome.Failed else DownloadOutcome.Retry
+            // A full disk won't get better by retrying, and the partial file must not keep the space taken.
+            if (dir.usableSpace < MIN_FREE_BYTES) {
+                part.delete()
+                DownloadOutcome.Failed
+            } else {
+                DownloadOutcome.Retry
+            }
         }
     }
 
     private companion object {
         const val BUFFER_SIZE = 32 * 1024
         const val REPORT_INTERVAL_MS = 500L
+        const val SPACE_CHECK_BYTES = 4L * 1024 * 1024
         const val MIN_FREE_BYTES = 2L * 1024 * 1024
         const val MAX_EPISODE_BYTES = 2L * 1024 * 1024 * 1024
     }

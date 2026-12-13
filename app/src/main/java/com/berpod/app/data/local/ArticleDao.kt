@@ -39,9 +39,16 @@ interface ArticleDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertArticles(articles: List<ArticleEntity>): List<Long>
 
+    /**
+     * The list, without the summary and full text: only the reader shows those (via [observeArticle]), and loading
+     * every article's body for the list could exhaust the memory.
+     */
     @Query(
         """
-        SELECT articles.*, article_feeds.title AS feedTitle FROM articles
+        SELECT articles.id, articles.feedId, articles.guid, articles.title, articles.link, articles.author,
+            articles.pubDateMillis, NULL AS summary, NULL AS content, articles.dateFetched, articles.readAtMs,
+            article_feeds.title AS feedTitle
+        FROM articles
         INNER JOIN article_feeds ON article_feeds.id = articles.feedId
         ORDER BY articles.pubDateMillis IS NULL, articles.pubDateMillis DESC, articles.id DESC
         """
@@ -56,6 +63,17 @@ interface ArticleDao {
         """
     )
     fun observeArticle(articleId: Long): Flow<ArticleWithFeed?>
+
+    /** Keeps the source's [keep] newest articles and deletes the rest, so a feed can't grow the table without end. */
+    @Query(
+        """
+        DELETE FROM articles WHERE feedId = :feedId AND id NOT IN (
+            SELECT id FROM articles WHERE feedId = :feedId
+            ORDER BY pubDateMillis IS NULL, pubDateMillis DESC, id DESC LIMIT :keep
+        )
+        """
+    )
+    suspend fun pruneArticles(feedId: Long, keep: Int)
 
     @Query("UPDATE articles SET readAtMs = :readAtMs WHERE id = :articleId")
     suspend fun setRead(articleId: Long, readAtMs: Long?)
