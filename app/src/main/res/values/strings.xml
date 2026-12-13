@@ -272,6 +272,17 @@
     <string name="player_open_episode">Detail epizody</string>
     <string name="nav_settings">Nastavení</string>
     <string name="settings_appearance">Vzhled</string>
+    <string name="settings_modules">Moduly</string>
+    <string name="settings_modules_hint">Vypnutý modul zmizí ze spodní lišty a nic nestahuje. Jeho odběry zůstanou uložené.</string>
+    <string name="settings_modules_last">Aspoň jeden modul musí zůstat zapnutý.</string>
+    <string name="module_podcasts_hint">Odběry, fronta k poslechu, stahování a kapitoly.</string>
+    <string name="module_youtube_hint">Nová videa z kanálů bez účtu a přihlašování.</string>
+    <string name="module_articles_hint">Články z blogů a webů přes RSS, čtečka bez rušení.</string>
+    <string name="modules_welcome">Vítejte</string>
+    <string name="modules_pick_title">Co chcete používat?</string>
+    <string name="modules_pick_hint">Vyberte, co v aplikaci chcete mít. Kdykoli to změníte v Nastavení.</string>
+    <string name="modules_pick_continue">Pokračovat</string>
+    <string name="modules_pick_none">Vyberte aspoň jednu možnost.</string>
     <string name="settings_dark_mode">Tmavý režim</string>
     <string name="settings_dark_mode_hint">Dokud ho nezměníte, aplikace se řídí nastavením telefonu.</string>
     <string name="settings_downloads">Stahování</string>

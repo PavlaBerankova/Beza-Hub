@@ -22,6 +22,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import com.berpod.app.data.repository.DownloadRepository
 import com.berpod.app.data.repository.DownloadSettings
+import com.berpod.app.data.repository.ModuleSettings
 import com.berpod.app.data.repository.DownloadStorage
 import com.berpod.app.ui.episode.formatFileSize
 import kotlinx.coroutines.launch
@@ -49,7 +50,12 @@ import kotlinx.coroutines.withContext
 
 /** The Nastavení tab: appearance now, more later; each group has its own separator. */
 @Composable
-fun SettingsScreen(downloadSettings: DownloadSettings, downloadRepository: DownloadRepository, podcastImport: PodcastImportController) {
+fun SettingsScreen(
+    downloadSettings: DownloadSettings,
+    downloadRepository: DownloadRepository,
+    podcastImport: PodcastImportController,
+    moduleSettings: ModuleSettings
+) {
     val c = DotTheme.colors
     val scope = rememberCoroutineScope()
     Column(
@@ -63,6 +69,10 @@ fun SettingsScreen(downloadSettings: DownloadSettings, downloadRepository: Downl
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
         DotTitle(stringResource(R.string.nav_settings))
+
+        SettingsGroup(stringResource(R.string.settings_modules)) {
+            ModuleSettingsRows(moduleSettings)
+        }
 
         SettingsGroup(stringResource(R.string.settings_appearance)) {
             val theme = LocalThemeController.current
@@ -133,6 +143,36 @@ fun SettingsScreen(downloadSettings: DownloadSettings, downloadRepository: Downl
             }
         }
     }
+}
+
+/** One switch per module; the last one that is on can't be turned off. */
+@Composable
+private fun ModuleSettingsRows(moduleSettings: ModuleSettings) {
+    val c = DotTheme.colors
+    val modules by moduleSettings.modules.collectAsState()
+    Text(stringResource(R.string.settings_modules_hint), style = DotType.body.copy(fontSize = 13.sp), color = c.textMuted)
+    val lastHint = stringResource(R.string.settings_modules_last)
+    SettingsSwitchRow(
+        title = stringResource(R.string.nav_podcasts),
+        hint = if (modules.single && modules.podcasts) lastHint else null,
+        checked = modules.podcasts,
+        enabled = !(modules.single && modules.podcasts),
+        onCheckedChange = { moduleSettings.setModules(modules.copy(podcasts = it)) }
+    )
+    SettingsSwitchRow(
+        title = stringResource(R.string.nav_youtube),
+        hint = if (modules.single && modules.youtube) lastHint else null,
+        checked = modules.youtube,
+        enabled = !(modules.single && modules.youtube),
+        onCheckedChange = { moduleSettings.setModules(modules.copy(youtube = it)) }
+    )
+    SettingsSwitchRow(
+        title = stringResource(R.string.nav_articles),
+        hint = if (modules.single && modules.articles) lastHint else null,
+        checked = modules.articles,
+        enabled = !(modules.single && modules.articles),
+        onCheckedChange = { moduleSettings.setModules(modules.copy(articles = it)) }
+    )
 }
 
 /** Import from another app's OPML export, export of the user's own podcasts, and how to get the file. */
@@ -214,7 +254,7 @@ private fun SettingsGroup(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun SettingsSwitchRow(title: String, hint: String?, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+private fun SettingsSwitchRow(title: String, hint: String?, checked: Boolean, onCheckedChange: (Boolean) -> Unit, enabled: Boolean = true) {
     val c = DotTheme.colors
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -224,7 +264,11 @@ private fun SettingsSwitchRow(title: String, hint: String?, checked: Boolean, on
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
+            enabled = enabled,
             colors = SwitchDefaults.colors(
+                // The last module that is on: still shown on, but it can't be switched off.
+                disabledCheckedThumbColor = c.onAccent,
+                disabledCheckedTrackColor = c.accent.copy(alpha = 0.45f),
                 checkedThumbColor = c.onAccent,
                 checkedTrackColor = c.accent,
                 uncheckedThumbColor = c.textMuted,

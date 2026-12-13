@@ -52,8 +52,11 @@ fun PodcastsHubScreen(
     onPodcastClick: (Long) -> Unit,
     onEpisodeClick: (Long) -> Unit,
     section: PodcastsSection,
-    onSectionChange: (PodcastsSection) -> Unit
+    onSectionChange: (PodcastsSection) -> Unit,
+    sections: List<PodcastsSection> = PodcastsSection.entries
 ) {
+    // A section the tab no longer offers (the queue moved to a tab of its own) falls back to the first.
+    val shown = section.takeIf { it in sections } ?: sections.first()
     val listViewModel: PodcastListViewModel = viewModel(factory = subscriptionsFactory)
     val listState by listViewModel.uiState.collectAsState()
     val c = DotTheme.colors
@@ -75,18 +78,36 @@ fun PodcastsHubScreen(
             TagMenuButton(podcastTagTexts(), listViewModel.tagEditor::open)
         }
         TagEditorHost(listViewModel.tagEditor, podcastTagTexts())
-        DotSegmented(
-            options = PodcastsSection.entries.map { stringResource(it.labelRes) },
-            selectedIndex = section.ordinal,
-            onSelect = { onSectionChange(PodcastsSection.entries[it]) },
-            modifier = Modifier.padding(horizontal = 20.dp)
-        )
-        Spacer(Modifier.height(18.dp))
+        // One section: no switcher.
+        if (sections.size > 1) {
+            DotSegmented(
+                options = sections.map { stringResource(it.labelRes) },
+                selectedIndex = sections.indexOf(shown),
+                onSelect = { onSectionChange(sections[it]) },
+                modifier = Modifier.padding(horizontal = 20.dp)
+            )
+            Spacer(Modifier.height(18.dp))
+        }
         Box(modifier = Modifier.weight(1f)) {
-            when (section) {
+            when (shown) {
                 PodcastsSection.Subscriptions -> PodcastListScreen(subscriptionsFactory, onPodcastClick)
                 PodcastsSection.Queue -> QueueScreen(queueFactory, onEpisodeClick, onPodcastClick)
             }
+        }
+    }
+}
+
+/** Podcasts › Fronta as a tab of its own (podcasts are the only module): its title above the queue. */
+@Composable
+fun QueueTabScreen(
+    queueFactory: ViewModelProvider.Factory,
+    onEpisodeClick: (Long) -> Unit,
+    onPodcastClick: (Long) -> Unit
+) {
+    Column(modifier = Modifier.fillMaxSize().background(DotTheme.colors.background).statusBarsPadding()) {
+        DotTitle(stringResource(R.string.nav_queue), Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp))
+        Box(modifier = Modifier.weight(1f)) {
+            QueueScreen(queueFactory, onEpisodeClick, onPodcastClick)
         }
     }
 }

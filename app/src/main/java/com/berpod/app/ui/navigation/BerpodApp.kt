@@ -1,6 +1,8 @@
 package com.berpod.app.ui.navigation
 
+import android.app.Activity
 import android.content.Context
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -71,12 +73,15 @@ import com.berpod.app.ui.podcastlist.PodcastEpisodesViewModel
 import com.berpod.app.ui.podcastlist.PodcastListViewModel
 import com.berpod.app.ui.podcasts.PodcastsHubScreen
 import com.berpod.app.ui.podcasts.PodcastsSection
+import com.berpod.app.ui.podcasts.QueueTabScreen
+import com.berpod.app.ui.modules.ModulePickerScreen
 import com.berpod.app.ui.queue.QueueViewModel
 import com.berpod.app.ui.settings.SettingsScreen
 import com.berpod.app.ui.podcastimport.PodcastImportSheet
 import com.berpod.app.ui.podcastimport.rememberImportFilePicker
 import com.berpod.app.ui.youtube.YoutubeHubScreen
 import com.berpod.app.ui.youtube.YoutubeSection
+import com.berpod.app.ui.youtube.VideoQueueTabScreen
 import com.berpod.app.ui.youtube.channels.YoutubeChannelScreen
 import com.berpod.app.ui.youtube.channels.YoutubeChannelViewModel
 import com.berpod.app.ui.youtube.channels.YoutubeChannelSourcesScreen
@@ -93,13 +98,12 @@ import com.berpod.app.ui.theme.TabAccentTheme
 import com.berpod.app.ui.theme.tabAccentFor
 import com.berpod.app.ui.theme.DotType
 
-private val bottomTabs = listOf(Screen.Podcasts, Screen.YouTube, Screen.Articles, Screen.Settings)
-
 private fun iconFor(screen: Screen): DotIconSpec = when (screen) {
     Screen.Podcasts -> DotIcons.Podcasts
     Screen.YouTube -> DotIcons.YouTube
     Screen.Articles -> DotIcons.Articles
     Screen.Settings -> DotIcons.Settings
+    Screen.Queue, Screen.VideoQueue -> DotIcons.QueueList
     else -> DotIcons.Podcasts
 }
 
@@ -109,13 +113,48 @@ private fun labelFor(screen: Screen): String = when (screen) {
     Screen.YouTube -> stringResource(R.string.nav_youtube)
     Screen.Articles -> stringResource(R.string.nav_articles)
     Screen.Settings -> stringResource(R.string.nav_settings)
+    Screen.Queue, Screen.VideoQueue -> stringResource(R.string.nav_queue)
     else -> ""
 }
 
 @Composable
 fun BerpodApp(container: AppContainer) {
+    val modulesChosen by container.moduleSettings.chosen.collectAsState()
+    if (modulesChosen) {
+        MainScaffold(container)
+    } else {
+        // First launch: pick the modules before anything else shows.
+        TabAccentTheme(TabAccent.Settings) {
+            ModulePickerScreen(container.moduleSettings.modules.value, onDone = container.moduleSettings::setModules)
+        }
+    }
+
+    // The import of podcasts from another app: opened from Nastavení or by sharing an OPML file to the app.
+    val importState by container.podcastImport.state.collectAsState()
+    importState?.takeIf { it.visible }?.let { state ->
+        val pickFile = rememberImportFilePicker(container.podcastImport)
+        TabAccentTheme(TabAccent.Podcasts) {
+            PodcastImportSheet(state, container.podcastImport, onChooseOtherFile = pickFile)
+        }
+    }
+}
+
+@Composable
+private fun MainScaffold(container: AppContainer) {
     val navController = rememberNavController()
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+    val modules by container.moduleSettings.modules.collectAsState()
+    val bottomTabs = bottomTabsFor(modules)
+    // The app opens on the first module's tab. Fixed for this launch: the nav graph's start can't move later.
+    val startRoute = remember { bottomTabsFor(container.moduleSettings.modules.value).first().route }
+    val navigateToTab: (String) -> Unit = { route ->
+        navController.navigate(route) {
+            popUpTo(navController.graph.startDestinationId) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+    val activity = LocalContext.current as? Activity
 
     // Built once here (above the NavHost) so the mini-player and the full PlayerScreen
     // observe the exact same instance, instead of each screen creating its own via a factory.
@@ -168,13 +207,7 @@ fun BerpodApp(container: AppContainer) {
                                         modifier = Modifier
                                             .weight(1f)
                                             .fillMaxHeight()
-                                            .clickable(role = Role.Tab) {
-                                                navController.navigate(screen.route) {
-                                                    popUpTo(navController.graph.startDestinationId) { saveState = true }
-                                                    launchSingleTop = true
-                                                    restoreState = true
-                                                }
-                                            }
+                                            .clickable(role = Role.Tab) { navigateToTab(screen.route) }
                                             .semantics { this.selected = selected },
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.Center
@@ -198,7 +231,8 @@ fun BerpodApp(container: AppContainer) {
         ) { paddingValues ->
             val openEpisode: (Long) -> Unit = { id -> navController.navigate(Screen.EpisodeDetail.createRoute(id)) }
             // Podcasty › Fronta, from wherever the user is (the player, a podcast's page).
-            val openQueue: () -> Unit = {
+            val openQueue: () -> Unit = openQueue@{
+                if (Screen.Queue in bottomTabs) return@openQueue navigateToTab(Screen.Queue.route)
                 podcastsSection = PodcastsSection.Queue
                 if (!navController.popBackStack(Screen.Podcasts.route, inclusive = false)) {
                     navController.navigate(Screen.Podcasts.route) {
@@ -209,7 +243,8 @@ fun BerpodApp(container: AppContainer) {
             }
             val openVideo: (Long) -> Unit = { id -> navController.navigate(Screen.YoutubeVideo.createRoute(id)) }
             // YouTube › Fronta, from a channel's page.
-            val openVideoQueue: () -> Unit = {
+            val openVideoQueue: () -> Unit = openVideoQueue@{
+                if (Screen.VideoQueue in bottomTabs) return@openVideoQueue navigateToTab(Screen.VideoQueue.route)
                 youtubeSection = YoutubeSection.Queue
                 if (!navController.popBackStack(Screen.YouTube.route, inclusive = false)) {
                     navController.navigate(Screen.YouTube.route) { launchSingleTop = true }
@@ -217,7 +252,7 @@ fun BerpodApp(container: AppContainer) {
             }
             NavHost(
                 navController = navController,
-                startDestination = Screen.Podcasts.route,
+                startDestination = startRoute,
                 // Screens pad for the status bar themselves; consume the Scaffold's insets so they aren't applied twice.
                 modifier = Modifier.padding(paddingValues).consumeWindowInsets(paddingValues)
             ) {
@@ -241,7 +276,22 @@ fun BerpodApp(container: AppContainer) {
                         onPodcastClick = { feedId -> navController.navigate(Screen.PodcastEpisodes.createRoute(feedId)) },
                         onEpisodeClick = openEpisode,
                         section = podcastsSection,
-                        onSectionChange = { podcastsSection = it }
+                        onSectionChange = { podcastsSection = it },
+                        sections = podcastsSectionsFor(modules)
+                    )
+                }
+                composable(Screen.Queue.route) {
+                    QueueTabScreen(
+                        queueFactory = QueueViewModel.factory(
+                            container.queueRepository,
+                            container.playbackRepository,
+                            container.tagRepository,
+                            container.episodeRepository,
+                            container.queueFilterRepository,
+                            container.downloadRepository
+                        ),
+                        onEpisodeClick = openEpisode,
+                        onPodcastClick = { feedId -> navController.navigate(Screen.PodcastEpisodes.createRoute(feedId)) }
                     )
                 }
                 composable(Screen.YouTube.route) {
@@ -257,10 +307,21 @@ fun BerpodApp(container: AppContainer) {
                         onVideoClick = openVideo,
                         onOpenChannelSources = { navController.navigate(Screen.YoutubeChannelSources.route) },
                         section = youtubeSection,
-                        onSectionChange = { youtubeSection = it }
+                        onSectionChange = { youtubeSection = it },
+                        sections = youtubeSectionsFor(modules)
                     )
                 }
-                composable(Screen.Settings.route) { SettingsScreen(container.downloadSettings, container.downloadRepository, container.podcastImport) }
+                composable(Screen.VideoQueue.route) {
+                    VideoQueueTabScreen(
+                        queueFactory = VideoQueueViewModel.factory(
+                            container.videoQueueRepository,
+                            container.youtubeRepository,
+                            container.videoQueueFilterRepository
+                        ),
+                        onVideoClick = openVideo
+                    )
+                }
+                composable(Screen.Settings.route) { SettingsScreen(container.downloadSettings, container.downloadRepository, container.podcastImport, container.moduleSettings) }
                 composable(Screen.Articles.route) {
                     ArticlesScreen(
                         viewModelFactory = ArticlesViewModel.factory(container.articleRepository),
@@ -391,16 +452,12 @@ fun BerpodApp(container: AppContainer) {
                     )
                 }
             }
+            // The start tab's module was switched off: it still sits under the other tabs, so Back from a tab leaves
+            // the app instead of showing it. After the NavHost, so this callback wins over the NavHost's own.
+            BackHandler(enabled = bottomTabs.none { it.route == startRoute } && bottomTabs.any { it.route == currentRoute }) {
+                activity?.finish()
+            }
         }
       }
-    }
-
-    // The import of podcasts from another app: opened from Nastavení or by sharing an OPML file to the app.
-    val importState by container.podcastImport.state.collectAsState()
-    importState?.takeIf { it.visible }?.let { state ->
-        val pickFile = rememberImportFilePicker(container.podcastImport)
-        TabAccentTheme(TabAccent.Podcasts) {
-            PodcastImportSheet(state, container.podcastImport, onChooseOtherFile = pickFile)
-        }
     }
 }
