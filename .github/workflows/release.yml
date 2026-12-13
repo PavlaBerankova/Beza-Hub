@@ -1,8 +1,10 @@
 name: Release
 
-# Pushing a version tag (git tag v0.2.0 && git push origin v0.2.0) builds a signed APK and publishes it as a
-# GitHub release that anyone can download and install. Every version must be signed with the same key, read from
-# the repository secrets BEZA_KEYSTORE_BASE64 (the .jks in base64), BEZA_KEYSTORE_PASSWORD, BEZA_KEY_ALIAS, BEZA_KEY_PASSWORD.
+# Pushing a version tag (git tag v0.2.0 && git push origin v0.2.0) builds a signed Android App Bundle (AAB) for
+# Google Play and creates a GitHub release with the notes only. The AAB is not published: it is kept as an artifact
+# of the workflow run, to download from the run's page and upload to Play Console.
+# Every version must be signed with the same key, read from the repository
+# secrets BEZA_KEYSTORE_BASE64 (the .jks in base64), BEZA_KEYSTORE_PASSWORD, BEZA_KEY_ALIAS, BEZA_KEY_PASSWORD.
 on:
   push:
     tags: ["v*.*.*"]
@@ -47,7 +49,7 @@ jobs:
       - name: Unit tests
         run: ./gradlew testDebugUnitTest --stacktrace
 
-      - name: Build the signed APK
+      - name: Build the signed AAB
         env:
           KEYSTORE_BASE64: ${{ secrets.BEZA_KEYSTORE_BASE64 }}
           BEZA_KEYSTORE_PASSWORD: ${{ secrets.BEZA_KEYSTORE_PASSWORD }}
@@ -61,18 +63,26 @@ jobs:
           fi
           export BEZA_KEYSTORE_FILE="$RUNNER_TEMP/beza-hub-release.jks"
           echo "$KEYSTORE_BASE64" | base64 --decode > "$BEZA_KEYSTORE_FILE"
-          ./gradlew assembleRelease -PappVersion="$VERSION" --stacktrace
+          ./gradlew bundleRelease -PappVersion="$VERSION" --stacktrace
           rm -f "$BEZA_KEYSTORE_FILE"
 
-      - name: Name the APK and its checksum
+      - name: Name the AAB
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          # An unsigned build would be called app-release-unsigned.apk; refuse to publish one.
-          test -f app/build/outputs/apk/release/app-release.apk
+          test -f app/build/outputs/bundle/release/app-release.aab
+          # Refuse to hand on an unsigned bundle: a signed one carries META-INF/*.RSA (or .EC/.DSA).
+          unzip -l app/build/outputs/bundle/release/app-release.aab | grep -qE 'META-INF/.*\.(RSA|EC|DSA)$'
           mkdir dist
-          cp app/build/outputs/apk/release/app-release.apk "dist/beza-hub-$VERSION.apk"
-          (cd dist && sha256sum "beza-hub-$VERSION.apk" > "beza-hub-$VERSION.apk.sha256")
+          cp app/build/outputs/bundle/release/app-release.aab "dist/beza-hub-$VERSION.aab"
+
+      - name: Keep the AAB for Play Console
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: beza-hub-${{ steps.version.outputs.version }}-aab
+          path: dist/*.aab
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Publish the release
         env:
@@ -83,10 +93,8 @@ jobs:
           cat > notes.md <<EOF
           ## Instalace
 
-          1. Na telefonu s Androidem 8.0 nebo novějším stáhněte **beza-hub-$VERSION.apk** (níže v Assets).
-          2. Otevřete stažený soubor. Telefon se zeptá, jestli smí prohlížeč (nebo Soubory) instalovat aplikace – povolte to.
-          3. Potvrďte instalaci. Novější verze se instaluje stejně a data v aplikaci zůstanou.
+          BEZA Hub bude brzy ke stažení na Google Play.
 
           Přecházíte z jiné podcastové aplikace? V **Nastavení → Přechod z jiné aplikace** naimportujete svoje podcasty ze souboru OPML.
           EOF
-          gh release create "$TAG" dist/* --title "BEZA Hub $VERSION" --notes-file notes.md --generate-notes
+          gh release create "$TAG" --title "BEZA Hub $VERSION" --notes-file notes.md --generate-notes
