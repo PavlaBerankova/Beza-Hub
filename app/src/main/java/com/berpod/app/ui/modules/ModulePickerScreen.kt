@@ -87,7 +87,7 @@ fun ModulePickerScreen(initial: EnabledModules, onDone: (EnabledModules) -> Unit
     }
 }
 
-/** One module: its icon in the module's colour, name, what it does, and a tick box. The whole card toggles it. */
+/** One module: icon, name, what it does, and a tick box. Only the tick box takes the module's colour; the whole card toggles it. */
 @Composable
 private fun ModuleCard(
     accent: TabAccent,
@@ -97,30 +97,31 @@ private fun ModuleCard(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
-    TabAccentTheme(accent) {
-        val c = DotTheme.colors
-        val shape = RoundedCornerShape(16.dp)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .border(if (checked) 2.dp else 1.dp, if (checked) c.accent else c.outline, shape)
-                .clickable(role = Role.Checkbox) { onCheckedChange(!checked) }
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            DotIcon(icon, 28.dp, monochrome = if (checked) c.accent else c.textMuted)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, style = DotType.rowTitle.copy(fontWeight = FontWeight.W700), color = c.text)
-                Text(hint, style = DotType.body.copy(fontSize = 13.sp), color = c.textMuted)
-            }
+    val c = DotTheme.colors
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .border(1.dp, c.outline, shape)
+            .clickable(role = Role.Checkbox) { onCheckedChange(!checked) }
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        DotIcon(icon, 28.dp, monochrome = if (checked) c.text else c.textMuted)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = DotType.rowTitle.copy(fontWeight = FontWeight.W700), color = c.text)
+            Text(hint, style = DotType.body.copy(fontSize = 13.sp), color = c.textMuted)
+        }
+        TabAccentTheme(accent) {
+            val a = DotTheme.colors
             Box(
                 modifier = Modifier
                     .size(26.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(if (checked) c.accent else c.background)
-                    .border(if (checked) 0.dp else 1.5.dp, c.outline, RoundedCornerShape(8.dp)),
+                    .background(if (checked) a.accent else a.background)
+                    .border(if (checked) 0.dp else 1.5.dp, a.outline, RoundedCornerShape(8.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 if (checked) DotIcon(DotIcons.Check, 18.dp)
