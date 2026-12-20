@@ -29,6 +29,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -141,9 +142,18 @@ fun SettingsScreen(
             if (version.isNotEmpty()) {
                 SettingsValueRow(stringResource(R.string.settings_version), version)
             }
+            val uriHandler = LocalUriHandler.current
+            SettingsActionRow(
+                title = stringResource(R.string.settings_privacy),
+                hint = stringResource(R.string.settings_privacy_hint),
+                onClick = { runCatching { uriHandler.openUri(PRIVACY_POLICY_URL) } }
+            )
         }
     }
 }
+
+/** The privacy policy Google Play links to as well; the address must not change. */
+private const val PRIVACY_POLICY_URL = "https://pavlaberankova.cz/beza-hub/soukromi/"
 
 /** One switch per module; the last one that is on can't be turned off. */
 @Composable
