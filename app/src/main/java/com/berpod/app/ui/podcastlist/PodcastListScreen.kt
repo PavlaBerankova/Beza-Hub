@@ -63,12 +63,26 @@ import com.berpod.app.ui.dot.DotIconButton
 import com.berpod.app.ui.dot.DotIcons
 import androidx.compose.foundation.layout.size
 import com.berpod.app.ui.theme.DotTheme
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.berpod.app.ui.newepisodes.NewEpisodesList
+import com.berpod.app.ui.newepisodes.NewEpisodesMessages
+import com.berpod.app.ui.newepisodes.NewEpisodesViewModel
+import com.berpod.app.ui.queue.episodeCountText
 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PodcastListScreen(viewModelFactory: ViewModelProvider.Factory, onPodcastClick: (Long) -> Unit) {
+fun PodcastListScreen(
+    viewModelFactory: ViewModelProvider.Factory,
+    newEpisodesFactory: ViewModelProvider.Factory,
+    onPodcastClick: (Long) -> Unit,
+    onEpisodeClick: (Long) -> Unit
+) {
     val viewModel: PodcastListViewModel = viewModel(factory = viewModelFactory)
+    // The "Nové" chip lists the new episodes themselves, as rows like the queue's.
+    val newViewModel: NewEpisodesViewModel = viewModel(factory = newEpisodesFactory)
+    val newState by newViewModel.uiState.collectAsState()
+    val newListState = rememberLazyListState()
     val uiState by viewModel.uiState.collectAsState()
     val tagAssignState by viewModel.tagAssignment.state.collectAsState()
     val addPodcastState by viewModel.addPodcast.state.collectAsState()
@@ -80,6 +94,7 @@ fun PodcastListScreen(viewModelFactory: ViewModelProvider.Factory, onPodcastClic
             viewModel.onRefreshMessageShown()
         }
     }
+    NewEpisodesMessages(newViewModel, snackbarHostState, newListState)
 
     Scaffold(
         // Embedded in the Podcasts tab, which draws the title and the section switcher.
@@ -102,18 +117,32 @@ fun PodcastListScreen(viewModelFactory: ViewModelProvider.Factory, onPodcastClic
                     onDeleteRequest = viewModel::onRequestDeleteTag
                 )
             }
-            if (uiState.hasAnyPodcasts) {
-                val tagName = if (uiState.showNewOnly) stringResource(R.string.filter_new)
-                else uiState.tags.firstOrNull { it.id == uiState.selectedTagId }?.name
+            if (uiState.hasAnyPodcasts && uiState.showNewOnly) {
+                PodcastInfoRow(
+                    count = episodeCountText(newState.episodes.size),
+                    tagName = stringResource(R.string.filter_new),
+                    sortLabel = stringResource(newState.sort.labelRes()),
+                    flipped = newState.sort == EpisodeSort.OldestFirst,
+                    onToggleSort = newViewModel::onToggleSort,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp)
+                )
+            } else if (uiState.hasAnyPodcasts) {
                 PodcastInfoRow(
                     count = subscriptionCountText(uiState.shownFeeds.size),
-                    tagName = tagName,
-                    sort = uiState.sort,
+                    tagName = uiState.tags.firstOrNull { it.id == uiState.selectedTagId }?.name,
+                    sortLabel = stringResource(uiState.sort.labelRes()),
+                    flipped = uiState.sort == PodcastSort.Alphabetical,
                     onToggleSort = viewModel::onToggleSort,
                     modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp)
                 )
             }
             when {
+                uiState.hasAnyPodcasts && uiState.showNewOnly -> NewEpisodesList(
+                    viewModel = newViewModel,
+                    listState = newListState,
+                    onEpisodeClick = onEpisodeClick,
+                    onOpenPodcast = onPodcastClick
+                )
                 !uiState.hasAnyPodcasts -> EmptyState(
                     icon = DotIcons.Podcasts,
                     title = stringResource(R.string.empty_state_title),
@@ -176,22 +205,23 @@ fun PodcastListScreen(viewModelFactory: ViewModelProvider.Factory, onPodcastClic
     }
 }
 
-/** "[PŘIDÁNO ⌄] ——— ŠTÍTEK 12 ODBĚRŮ": the sort toggle, the active filter and the list's size. */
+/** "[PŘIDÁNO ⌄] ——— ŠTÍTEK 12 ODBĚRŮ" (or "[NEJNOVĚJŠÍ ⌄] ——— NOVÉ 5 EPIZOD"): the sort toggle, the active filter and the list's size. */
 @Composable
 private fun PodcastInfoRow(
     count: String,
     tagName: String?,
-    sort: PodcastSort,
+    sortLabel: String,
+    flipped: Boolean,
     onToggleSort: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val c = DotTheme.colors
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         DotFilterButton(
-            label = stringResource(sort.labelRes()),
+            label = sortLabel,
             highlighted = false,
             onClick = onToggleSort,
-            flipped = sort == PodcastSort.Alphabetical,
+            flipped = flipped,
             // The button's own start padding would push it in from the screen's edge.
             modifier = Modifier.offset(x = (-10).dp)
         )

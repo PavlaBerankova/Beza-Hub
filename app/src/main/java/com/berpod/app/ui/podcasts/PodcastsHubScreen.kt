@@ -49,6 +49,7 @@ enum class PodcastsSection(val labelRes: Int) {
 fun PodcastsHubScreen(
     subscriptionsFactory: ViewModelProvider.Factory,
     queueFactory: ViewModelProvider.Factory,
+    newEpisodesFactory: ViewModelProvider.Factory,
     onPodcastClick: (Long) -> Unit,
     onEpisodeClick: (Long) -> Unit,
     section: PodcastsSection,
@@ -90,7 +91,7 @@ fun PodcastsHubScreen(
         }
         Box(modifier = Modifier.weight(1f)) {
             when (shown) {
-                PodcastsSection.Subscriptions -> PodcastListScreen(subscriptionsFactory, onPodcastClick)
+                PodcastsSection.Subscriptions -> PodcastListScreen(subscriptionsFactory, newEpisodesFactory, onPodcastClick, onEpisodeClick)
                 PodcastsSection.Queue -> QueueScreen(queueFactory, onEpisodeClick, onPodcastClick)
             }
         }
