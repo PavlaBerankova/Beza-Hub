@@ -300,6 +300,8 @@
     <string name="settings_app_name">BEZA Hub</string>
     <string name="settings_app_tagline">Podcasty, videa a články na jednom místě.</string>
     <string name="settings_version">Verze</string>
+    <string name="settings_privacy">Zásady ochrany soukromí</string>
+    <string name="settings_privacy_hint">Co aplikace ukládá a kam se připojuje.</string>
     <string name="settings_transfer">Přechod z jiné aplikace</string>
     <string name="settings_import">Importovat podcasty</string>
     <string name="settings_import_hint">Ze souboru OPML, který umí vyexportovat Pocket Casts, Podcast Addict, AntennaPod, Overcast, Castro a další.</string>
